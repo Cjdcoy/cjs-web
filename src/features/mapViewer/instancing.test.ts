@@ -11,7 +11,7 @@ import {
   type Object3D,
 } from "three";
 import { describe, expect, it } from "vitest";
-import { instanceMeshes } from "./instancing";
+import { instanceMeshes, splitGeometry } from "./instancing";
 import { PROBE_ATTRIBUTE } from "./legacySurface";
 
 const triangle = () => {
@@ -128,5 +128,56 @@ describe("map instancing", () => {
     expect(instanced(entities)).toHaveLength(0);
     expect(meshes(collision)).toHaveLength(1);
     expect(meshes(entities)).toHaveLength(1);
+  });
+});
+
+describe("spatial cells", () => {
+  // Two triangles 100 units apart, sharing one vertex buffer.
+  const pair = () => {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, 100, 0, 0, 101, 0, 0, 100, 1, 0], 3),
+    );
+    geometry.setIndex([0, 1, 2, 3, 4, 5]);
+    return geometry;
+  };
+
+  it("splits a geometry's triangles by cell, sharing the vertices", () => {
+    const geometry = pair();
+    const parts = splitGeometry(geometry, 10);
+    expect(parts).toHaveLength(2);
+    expect(parts.map((part) => [...(part.index?.array ?? [])])).toEqual([
+      [0, 1, 2],
+      [3, 4, 5],
+    ]);
+    expect(parts[1].attributes.position).toBe(geometry.attributes.position);
+    expect(parts[1].boundingSphere?.center.x).toBeCloseTo(100.5);
+    expect(parts[1].boundingSphere?.radius).toBeLessThan(1);
+  });
+
+  it("keeps a geometry that fits one cell or has no index", () => {
+    const geometry = pair();
+    expect(splitGeometry(geometry, 1000)).toEqual([geometry]);
+    expect(splitGeometry(triangle(), 0.1)).toHaveLength(1);
+  });
+
+  it("instances far-apart placements separately, so each can be culled", () => {
+    const geometry = triangle();
+    const material = new MeshBasicMaterial();
+    const root = new Group();
+    const render = named(new Group(), "render");
+    render.add(
+      placed(geometry, material, 0),
+      placed(geometry, material, 1),
+      placed(geometry, material, 500),
+    );
+    root.add(render);
+    instanceMeshes(root, new Set([render]), probeIndex);
+    expect(
+      instanced(root)
+        .map((mesh) => mesh.count)
+        .sort(),
+    ).toEqual([1, 2]);
   });
 });

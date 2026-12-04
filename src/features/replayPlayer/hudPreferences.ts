@@ -44,7 +44,7 @@ export const DEFAULT_HUD_PREFERENCES: Readonly<HudPreferences> = {
   jumpTimer: false,
   // In-game replays auto-skip failed attempts by default.
   autoSkip: true,
-  viewmodel: false,
+  viewmodel: true,
   crosshair: true,
   path: true,
   heatmap: true,

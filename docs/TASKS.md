@@ -2760,6 +2760,47 @@ verify` passed with 35 files / 211 tests, formatting, lint, coverage, strict
   the map viewer chunk from 173 to 176 KiB (175.4 measured), the route increment from 39 to
   40.5 KiB (40.0) and total JavaScript from 165.5 to 171.5 KiB (170.9).
 
+### CJS-083 — Cheaper 3D rendering without a GPU
+
+- **Status:** done
+- **Owner/handoff:** Claude (Fable) / replay benchmark follow-up
+- **Dependencies:** the 3D map viewer
+- **Goal:** keep the replay and map view watchable, at a steady 30 fps where the machine allows,
+  when the browser rasterises WebGL on the CPU (SwiftShader, llvmpipe, WARP).
+- **Primary boundary:** `src/features/mapViewer` (`softwareRenderer.ts`, `instancing.ts`,
+  `legacySurface.ts`, `MapViewerCanvas.tsx`)
+- **Outcome:**
+  - Every renderer: the frustum culls whole objects, so model placements are instanced per
+    1024-unit grid cell and meshes of 1,000 triangles or more are split into one piece per cell
+    (shared vertex buffers, own index and bounds). First person on jm_kuwehr2 submits about 100k
+    triangles instead of 410k. Shaders and textures are compiled and uploaded at load, since a
+    cell first coming into view would otherwise hitch mid-playback.
+  - Software renderers only (asked once per page: a context that must not have a major
+    performance caveat is refused, or the renderer is named SwiftShader, llvmpipe or WARP; the name
+    alone is not enough, Brave's shields report "Brave"): no
+    MSAA, pixel ratio capped at 1, 2× anisotropy, bilinear mipmaps, no detail maps, at most 30
+    drawn frames a second, and a render scale that steps down by 0.1 to a floor of 0.7 while a
+    quarter of the frames still come late. It never steps back up. The replay's "Draw gun" toggle now
+    defaults to on (a stored preference is kept). A note under the replay page title says
+    that no graphics acceleration was detected and what that costs.
+  - Measured in headless Chrome with `--disable-gpu` on an Apple M2 at 780×438, drawn frames a
+    second, first person / free camera: jm_cruise_hard (replay 30246) 16 / 13 before, 25-26 / 29
+    after; jm_kuwehr2 (replay 18241) 10 / 12 before, 23-24 / 30 after. The after runs shared the
+    machine with other work, and the scale ended between 0.7 and 0.8. With a GPU both maps hold
+    59-60 fps before and after.
+- **Validation:** `npm run format:check`, `npm run lint`, `npm run build`, and the unit suite.
+  Locally one test fails, `PlayerDetailPage.test.tsx` ("Dec 1, 2025" in the finish chart), the
+  same way on `main`; it passes in CI. Budgets raised to CI's measurements: the route increment
+  from 40.5 to 41 KiB (40.7 measured), total JavaScript from 171.5 to 172 KiB (171.6) and the map
+  viewer chunk from 176 to 177.5 KiB (176.8). Unit tests cover the renderer-name matcher, the geometry split and per-cell
+  instancing. Not checked: a visual comparison across whole maps after the split, and browsers
+  other than Chrome.
+- **Remaining work/risks:** first person still drops below 30 fps in pixel-heavy views; what is
+  left is per-pixel texture sampling and gamma maths (a depth pre-pass made it slower). The
+  warm-up adds a 1.5-2.2 s blocking task to the load on a software renderer (0.2-0.6 s with a
+  GPU). Two small main-thread costs remain: `ReplayPlayer` re-renders every animation frame while
+  playing, and three.js recomputes a program key every frame.
+
 ## Agent handoff template
 
 ```md

@@ -9,6 +9,7 @@ import {
 } from "../../components/ui";
 import { getMapModelUrl, hasMapModels } from "../../lib/mapModels";
 import { appPaths, playerDetailPath } from "../../lib/routing";
+import { isSoftwareRenderer } from "../mapViewer";
 import { formatReplayClock } from "./replayPlayback";
 import { ReplayPlayer } from "./ReplayPlayer";
 import { ReplayViewCountBadge } from "./ReplayWebViews";
@@ -26,6 +27,13 @@ export function ReplayPage({ apiClient, runId }: { apiClient?: ReplaySamplesApi;
           <span>Jump4Life replay</span>
         </div>
         <h1>Replay of run {id === null ? runId : `#${id}`}</h1>
+        {hasMapModels() && id !== null && isSoftwareRenderer() && (
+          <p className="cjs-page-heading__description" role="note">
+            No graphics acceleration detected: this 3D view is drawn by the processor, at reduced
+            quality and up to 30 frames per second. Turning on hardware acceleration in the browser
+            settings usually restores full quality.
+          </p>
+        )}
       </header>
 
       {!hasMapModels() ? (

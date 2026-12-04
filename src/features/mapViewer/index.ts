@@ -1,4 +1,5 @@
 export { MapViewer } from "./MapViewer";
+export { isSoftwareRenderer } from "./softwareRenderer";
 export type { CollisionProbe, MapViewerProps, ViewmodelOptions } from "./MapViewerCanvas";
 export { leanFraction, parseCameraHash, VIEW_FIELD_OF_VIEW } from "./codSpace";
 export type {
