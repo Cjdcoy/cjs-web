@@ -2775,7 +2775,9 @@ verify` passed with 35 files / 211 tests, formatting, lint, coverage, strict
     (shared vertex buffers, own index and bounds). First person on jm_kuwehr2 submits about 100k
     triangles instead of 410k. Shaders and textures are compiled and uploaded at load, since a
     cell first coming into view would otherwise hitch mid-playback.
-  - Software renderers only (a throwaway WebGL context names the renderer once per page): no
+  - Software renderers only (asked once per page: a context that must not have a major
+    performance caveat is refused, or the renderer is named SwiftShader, llvmpipe or WARP; the name
+    alone is not enough, Brave's shields report "Brave"): no
     MSAA, pixel ratio capped at 1, 2× anisotropy, bilinear mipmaps, no detail maps, at most 30
     drawn frames a second, and a render scale that steps down by 0.1 to a floor of 0.7 while a
     quarter of the frames still come late. It never steps back up. A note under the replay page title says
