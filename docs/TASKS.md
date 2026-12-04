@@ -2778,7 +2778,7 @@ verify` passed with 35 files / 211 tests, formatting, lint, coverage, strict
   - Software renderers only (a throwaway WebGL context names the renderer once per page): no
     MSAA, pixel ratio capped at 1, 2× anisotropy, bilinear mipmaps, no detail maps, at most 30
     drawn frames a second, and a render scale that steps down by 0.1 to a floor of 0.7 while a
-    quarter of the frames still come late. It never steps back up. A note under the view says
+    quarter of the frames still come late. It never steps back up. A note under the replay page title says
     that no graphics acceleration was detected and what that costs.
   - Measured in headless Chrome with `--disable-gpu` on an Apple M2 at 780×438, drawn frames a
     second, first person / free camera: jm_cruise_hard (replay 30246) 16 / 13 before, 25-26 / 29

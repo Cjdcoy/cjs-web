@@ -980,14 +980,6 @@ export default function MapViewerCanvas({
         </>
       )}
 
-      {load.status === "ready" && isSoftwareRenderer() && (
-        <p className="cjs-map-viewer__help" role="note">
-          No graphics acceleration detected: this 3D view is drawn by the processor, at reduced
-          quality and up to 30 frames per second. Turning on hardware acceleration in the browser
-          settings usually restores full quality.
-        </p>
-      )}
-
       {free && (
         <p className="cjs-map-viewer__help" id={helpId}>
           Focus or click the view, then fly with W A S D, rise with Space or E, sink with Q, and

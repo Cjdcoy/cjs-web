@@ -15,11 +15,13 @@ import { ReplayPage } from "./ReplayPage";
 import type { ReplaySamplesApi } from "./useReplaySamples";
 
 const viewerProps = vi.hoisted(() => ({ current: null as MapViewerProps | null }));
+const softwareRenderer = vi.hoisted(() => ({ current: false }));
 
 vi.mock("../mapViewer", async () => ({
   // The free camera poses the runner's body, which leans like the camera.
   leanFraction: (await import("../mapViewer/codSpace")).leanFraction,
   VIEW_FIELD_OF_VIEW: 65,
+  isSoftwareRenderer: () => softwareRenderer.current,
   MapViewer: (props: MapViewerProps) => {
     viewerProps.current = props;
     return (
@@ -95,6 +97,7 @@ function httpError(status: number): ApiError {
 describe("ReplayPage", () => {
   beforeEach(() => {
     viewerProps.current = null;
+    softwareRenderer.current = false;
     window.history.replaceState(null, "", "/replays/7001");
     storageValues.clear();
     vi.stubGlobal("localStorage", localStorageMock);
@@ -157,6 +160,22 @@ describe("ReplayPage", () => {
     act(() => viewerProps.current?.viewmodel?.onUnavailable());
     expect(within(hud).getByRole("checkbox", { name: /Draw gun/ })).toBeDisabled();
     expect(within(hud).getByText("(weapon model unavailable)")).toBeInTheDocument();
+  });
+
+  it("warns under the title only when WebGL runs without a GPU", async () => {
+    const { unmount } = render(
+      <ReplayPage apiClient={apiReturning(Promise.resolve(hudSamples))} runId="7001" />,
+    );
+    await screen.findByRole("application");
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    unmount();
+
+    softwareRenderer.current = true;
+    render(<ReplayPage apiClient={apiReturning(Promise.resolve(hudSamples))} runId="7001" />);
+    expect(screen.getByRole("note")).toHaveTextContent("No graphics acceleration detected");
+    expect(screen.getByRole("heading", { level: 1 }).nextElementSibling).toBe(
+      screen.getByRole("note"),
+    );
   });
 
   it("opens the shortcuts dialog from a button or ?, listing the view mode keys", async () => {
