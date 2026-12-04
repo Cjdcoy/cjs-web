@@ -140,7 +140,7 @@ describe("ReplayPage", () => {
     expect(within(hud).getByText("Auto-skip: ON")).toBeInTheDocument();
     expect(viewerProps.current?.viewmodel).toMatchObject({
       url: "https://models.example.test/maps/viewmodel/luger_mp2_anims.glb",
-      visible: false,
+      visible: true,
     });
 
     await user.selectOptions(screen.getByRole("combobox", { name: "Speed" }), "4");
@@ -155,6 +155,8 @@ describe("ReplayPage", () => {
       speed: false,
     });
 
+    await user.click(within(hud).getByRole("checkbox", { name: "Draw gun" }));
+    expect(viewerProps.current?.viewmodel?.visible).toBe(false);
     await user.click(within(hud).getByRole("checkbox", { name: "Draw gun" }));
     expect(viewerProps.current?.viewmodel?.visible).toBe(true);
     act(() => viewerProps.current?.viewmodel?.onUnavailable());
