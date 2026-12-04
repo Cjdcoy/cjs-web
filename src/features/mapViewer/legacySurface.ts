@@ -255,9 +255,10 @@ export function surfaceLight(mesh: Mesh, lighting: SurfaceLighting): SurfaceLigh
 
 /**
  * Render materials for one glTF, shared between meshes that light the same way. Probes are not
- * part of the key: each instance reads its own from the palette.
+ * part of the key: each instance reads its own from the palette. `detail` off leaves out detail
+ * maps, a texture read and two gamma conversions per pixel that a software renderer cannot afford.
  */
-export function createSurfaceMaterials(lighting: SurfaceLighting): SurfaceMaterials {
+export function createSurfaceMaterials(lighting: SurfaceLighting, detail = true): SurfaceMaterials {
   const cache = new Map<string, Material>();
   return {
     material(mesh) {
@@ -266,7 +267,7 @@ export function createSurfaceMaterials(lighting: SurfaceLighting): SurfaceMateri
       const key = `${source.uuid}|${light.kind}`;
       let material = cache.get(key);
       if (!material) {
-        material = createMaterial(source, light, lighting);
+        material = createMaterial(source, light, lighting, detail);
         // Entity lighting reads the lightmap of the surface below a model (entityLight.ts).
         material.userData.litLight = light;
         cache.set(key, material);
@@ -321,6 +322,7 @@ function createMaterial(
   source: Material,
   light: SurfaceLight,
   lighting: SurfaceLighting,
+  withDetail: boolean,
 ): Material {
   const surface = surfaceOf(source);
   const original = source as MeshStandardMaterial;
@@ -363,7 +365,7 @@ function createMaterial(
     alphaTest: "",
   };
 
-  const detail = surface?.detail && lighting.textures.get(surface.detail.texture);
+  const detail = withDetail && surface?.detail && lighting.textures.get(surface.detail.texture);
   if (surface?.detail && detail && material.map) {
     // shade.hlsl: colour += detail(uv × detailScale) − 0.5, in gamma space, before vertex colour.
     uniforms.litDetailMap = { value: detail };

@@ -30,6 +30,7 @@ import {
   TextureLoader,
   Vector3,
   WebGLRenderer,
+  LinearMipmapNearestFilter,
   type AnimationAction,
   type Material,
   type Object3D,
@@ -60,6 +61,7 @@ import { createEntityLight } from "./entityLight";
 import { instanceMeshes } from "./instancing";
 import { prepareModelMeshes } from "./modelMeshes";
 import { createPlayerRig, type PlayerRig } from "./playerRig";
+import { isSoftwareRenderer } from "./softwareRenderer";
 import { viewmodelMotion } from "./viewmodelMotion";
 import "./displayGamma";
 import "./mapViewer.css";
@@ -164,6 +166,21 @@ const COLLISION_OPACITY = 0.35;
 // Floors and walls at grazing angles blur under trilinear filtering alone. three.js applies
 // anisotropy to mipmapped textures only (not lightmaps) and clamps it to the GPU's maximum.
 const MAP_ANISOTROPY = 8;
+// Without a GPU every pixel is shaded on the CPU, where 4× MSAA and 8× anisotropy cost about half
+// the frame: no MSAA, device pixels no denser than CSS pixels, just enough anisotropy for floors,
+// bilinear mipmaps and no detail maps.
+const SOFTWARE_ANISOTROPY = 2;
+// A software renderer draws at most this often, so a frame has twice the time to rasterise.
+const SOFTWARE_FRAME_MS = 1000 / 30;
+// While frames still come late, the render scale steps down to this floor (and never back up:
+// a scale that hunts is worse than a slightly soft picture).
+const SOFTWARE_MIN_SCALE = 0.7;
+const SOFTWARE_SCALE_STEP = 0.1;
+/**
+ * Drawn frames judged per scale step. A frame is late past 1.4 frame times (three 60 Hz ticks),
+ * and a quarter of them late steps the scale down: heavy views come and go within a window.
+ */
+const SOFTWARE_SCALE_WINDOW = 30;
 
 /**
  * Camera-space placement of the first-person weapon model, in metres and radians (three.js camera
@@ -241,10 +258,12 @@ export default function MapViewerCanvas({
     const stage = stageRef.current;
     if (!host || !stage) return undefined;
 
+    const software = isSoftwareRenderer();
+    const anisotropy = software ? SOFTWARE_ANISOTROPY : MAP_ANISOTROPY;
     let renderer: WebGLRenderer;
     try {
       // Default power preference keeps dual-GPU laptops on the integrated GPU; dense screens skip MSAA.
-      renderer = new WebGLRenderer({ antialias: window.devicePixelRatio < 2 });
+      renderer = new WebGLRenderer({ antialias: !software && window.devicePixelRatio < 2 });
     } catch {
       setLoad({
         status: "error",
@@ -259,7 +278,8 @@ export default function MapViewerCanvas({
     const styles = getComputedStyle(host);
     const accent = new Color(styles.getPropertyValue("--cjs-color-accent").trim() || "white");
     const canvas = renderer.domElement;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    const basePixelRatio = Math.min(window.devicePixelRatio, software ? 1 : 1.5);
+    renderer.setPixelRatio(basePixelRatio);
     canvas.className = "cjs-map-viewer__canvas";
     canvas.setAttribute("aria-hidden", "true");
     stage.append(canvas);
@@ -361,7 +381,9 @@ export default function MapViewerCanvas({
     const loadModel = async (url: string, lit = false) => {
       const data = await fetchModel(url, controller.signal, () => undefined);
       const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, "");
-      const modelSurfaces = lit ? null : createSurfaceMaterials(await loadSurfaceLighting(gltf));
+      const modelSurfaces = lit
+        ? null
+        : createSurfaceMaterials(await loadSurfaceLighting(gltf), !software);
       if (controller.signal.aborted) {
         disposeObject(gltf.scene);
         modelSurfaces?.dispose();
@@ -510,6 +532,11 @@ export default function MapViewerCanvas({
     const drawnWeaponQuaternion = new Quaternion();
     let drawnPoseKey = "";
     let drawnBody: BodyPose | null = null;
+    // Software rendering only: the last draw, and how the recent draws kept the 30 fps pace.
+    let drawnAt = Number.NEGATIVE_INFINITY;
+    let renderScale = 1;
+    let pacedFrames = 0;
+    let lateFrames = 0;
     needsRenderRef.current = true;
     // What the free-camera readout last showed; it is rewritten at most every 100 ms on a change.
     const shownPosition = new Vector3(Number.NaN, 0, 0);
@@ -622,6 +649,29 @@ export default function MapViewerCanvas({
       ) {
         return;
       }
+      if (software) {
+        const elapsed = now - drawnAt;
+        // Half a 60 Hz tick of slack, so every second tick draws.
+        if (elapsed < SOFTWARE_FRAME_MS - 8) return;
+        drawnAt = now;
+        if (elapsed > 250) {
+          // Not a continuous run of frames (paused, hidden, loading): nothing to judge.
+          pacedFrames = 0;
+          lateFrames = 0;
+        } else if (renderScale > SOFTWARE_MIN_SCALE) {
+          pacedFrames += 1;
+          if (elapsed > SOFTWARE_FRAME_MS * 1.4) lateFrames += 1;
+          if (pacedFrames >= SOFTWARE_SCALE_WINDOW) {
+            if (lateFrames * 4 >= pacedFrames) {
+              renderScale = Math.max(SOFTWARE_MIN_SCALE, renderScale - SOFTWARE_SCALE_STEP);
+              renderer.setPixelRatio(basePixelRatio * renderScale);
+              resize();
+            }
+            pacedFrames = 0;
+            lateFrames = 0;
+          }
+        }
+      }
       needsRenderRef.current = false;
       drawnPosition.copy(camera.position);
       drawnQuaternion.copy(camera.quaternion);
@@ -692,7 +742,7 @@ export default function MapViewerCanvas({
           loadLegacySky(gltf),
           loadMaterialSkies(gltf),
         ]);
-        const mapSurfaces = createSurfaceMaterials(lighting);
+        const mapSurfaces = createSurfaceMaterials(lighting, !software);
         if (controller.signal.aborted) {
           disposeObject(root);
           mapSurfaces.dispose();
@@ -718,14 +768,27 @@ export default function MapViewerCanvas({
             }
             mesh.material = skies.material(mesh.material) ?? mapSurfaces.material(object as Mesh);
             const { map } = mesh.material as Partial<MeshBasicMaterial>;
-            if (map) map.anisotropy = MAP_ANISOTROPY;
+            if (map) {
+              map.anisotropy = anisotropy;
+              if (software) map.minFilter = LinearMipmapNearestFilter;
+            }
           });
         }
-        lighting.textures.forEach((texture) => (texture.anisotropy = MAP_ANISOTROPY));
+        lighting.textures.forEach((texture) => (texture.anisotropy = anisotropy));
         const layerItems = listLayers(root, objects, materials);
         instanceMeshes(root, new Set(objects.values()), (mesh) => mapSurfaces.probeIndex(mesh));
         scene.add(root);
         scene.updateMatrixWorld(true);
+        // Cells out of view are not drawn, so their shaders and textures would otherwise be
+        // compiled and uploaded mid-playback, a visible hitch each time one first comes into view.
+        renderer.compile(scene, camera);
+        const warmed = new Set<Texture>(lighting.textures.values());
+        root.traverse((object) => {
+          const material = (object as Partial<Mesh>).material as
+            Partial<MeshBasicMaterial> | undefined;
+          if (material?.map) warmed.add(material.map);
+        });
+        warmed.forEach((texture) => renderer.initTexture(texture));
         frameCamera(camera, root);
         if (startPose) applyPose(camera, startPose);
         needsRenderRef.current = true;
@@ -915,6 +978,14 @@ export default function MapViewerCanvas({
           {children}
           {tools && <div className="cjs-map-viewer__tools">{tools}</div>}
         </>
+      )}
+
+      {load.status === "ready" && isSoftwareRenderer() && (
+        <p className="cjs-map-viewer__help" role="note">
+          No graphics acceleration detected: this 3D view is drawn by the processor, at reduced
+          quality and up to 30 frames per second. Turning on hardware acceleration in the browser
+          settings usually restores full quality.
+        </p>
       )}
 
       {free && (
