@@ -481,7 +481,7 @@ describe("PlayerDetailPage", () => {
     expect(apiClient.playerRoutes).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "mp_jump" })).toHaveAttribute(
       "href",
-      "/maps/321?source=jh",
+      "/maps/321?source=jh&lookup=cpid",
     );
     expect(screen.getByRole("columnheader", { name: "Skill points" })).toBeInTheDocument();
     expect(screen.getByRole("cell", { name: "1,536" })).toBeInTheDocument();

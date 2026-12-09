@@ -1,3 +1,4 @@
+import { encode } from "@msgpack/msgpack";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -53,6 +54,9 @@ describe("typed CJS API endpoints", () => {
     await expect(api.maps({ source: "jh" })).resolves.toHaveLength(1);
     await expect(
       api.mapTops({ source: "jh", checkpointId: "route / 1", fps: "125", limit: 2 }),
+    ).resolves.toHaveLength(1);
+    await expect(
+      api.mapTopHistory({ source: "jh", checkpointId: 901, fps: "0" }),
     ).resolves.toHaveLength(1);
     await expect(
       api.mapPlayersPlaytime({ source: "j4l", mapId: 101, fps: "0", ender: "hard", limit: 50 }),
@@ -112,6 +116,7 @@ describe("typed CJS API endpoints", () => {
       "https://example.test/proxy/api/v1/leaderboard/rank-xp?source=j4l&limit=2",
       "https://example.test/proxy/api/v1/map/all?source=jh",
       "https://example.test/proxy/api/v1/map/tops?source=jh&fps=125&cpid=route+%2F+1&limit=2",
+      "https://example.test/proxy/api/v1/map/top-history?source=jh&cpid=901&fps=0",
       "https://example.test/proxy/api/v1/map/players-playtime?source=j4l&mapid=101&fps=0&ender=hard&limit=50",
       "https://example.test/proxy/api/v1/player/all?source=jh&sort=last-seen",
       "https://example.test/proxy/api/v1/player/id-from-name?source=jh&name=%5E1+Runner+%2F+%3F&limit=2",
@@ -157,6 +162,79 @@ describe("typed CJS API endpoints", () => {
     });
     expect(fetchMock.mock.calls[1]?.[0]).toBe(
       "https://example.test/api/v1/runs/recent?source=j4l&cursor=cursor+%2F+2",
+    );
+  });
+
+  it("reads the map record history identically from v2 JSON and positional MessagePack", async () => {
+    const results: unknown[] = [];
+
+    for (const format of ["json", "msgpack"] as const) {
+      const requests: Array<{ accept: string | null; url: string }> = [];
+      const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        requests.push({ accept: new Headers(init?.headers).get("Accept"), url: String(input) });
+        return format === "msgpack"
+          ? new Response(Uint8Array.from(encode(topHistoryRows.map(positionalRun))).buffer, {
+              headers: { "Content-Type": "application/msgpack" },
+            })
+          : Response.json(topHistoryRows);
+      });
+      const api = createCjsApi(
+        createJsonClient({
+          baseUrl: "https://example.test",
+          fetch: fetchMock as typeof fetch,
+          format,
+        }),
+      );
+
+      results.push(await api.mapTopHistory({ source: "jh", checkpointId: 4875, fps: "125" }));
+      expect(requests).toEqual([
+        {
+          accept: format === "msgpack" ? "application/msgpack" : "application/json",
+          url: "https://example.test/api/v2/map/top-history?source=jh&cpid=4875&fps=125",
+        },
+      ]);
+    }
+
+    expect(results[1]).toEqual(results[0]);
+    expect(results[0]).toMatchObject([
+      {
+        rank: 1,
+        totalNr: 3,
+        player_id: 101,
+        playername: "",
+        ender: "",
+        time_played: 123,
+        time_played_string: "2:03.00",
+        time_created: "2013-11-10T00:00:00+01:00",
+        run_id: 1200,
+      },
+      { player_id: 102, playername: "^1Bra^7vo", nadejumps: 0, load_count: 3, fps: "125" },
+      { player_id: 103, time_played_string: "1:10.10", run_id: 5120033, score: 0 },
+    ]);
+  });
+
+  it("treats an empty or null record history as no records and keeps the HTTP status", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json([]))
+      .mockResolvedValueOnce(Response.json(null))
+      .mockResolvedValueOnce(new Response("404 page not found", { status: 404 }))
+      .mockResolvedValueOnce(new Response("run history is syncing", { status: 503 }));
+    const api = createCjsApi(
+      createJsonClient({
+        baseUrl: "https://example.test",
+        fetch: fetchMock as typeof fetch,
+        maxRetries: 0,
+      }),
+    );
+    const request = () => api.mapTopHistory({ source: "j4l", checkpointId: 9, fps: "0" });
+
+    await expect(request()).resolves.toEqual([]);
+    await expect(request()).resolves.toEqual([]);
+    await expect(request()).rejects.toMatchObject({ kind: "http", status: 404 });
+    await expect(request()).rejects.toMatchObject({ kind: "http", status: 503 });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "https://example.test/api/v1/map/top-history?source=j4l&cpid=9&fps=0",
     );
   });
 
@@ -359,6 +437,13 @@ describe("typed CJS API endpoints", () => {
       api.playerMapRuns({ source: "jh", playerId: 501, checkpointId: "", fps: "125" }),
     ).rejects.toMatchObject({ kind: "invalid-argument" });
     await expect(
+      api.mapTopHistory({ source: "jh", checkpointId: " ", fps: "125" }),
+    ).rejects.toMatchObject({ kind: "invalid-argument" });
+    await expect(
+      // @ts-expect-error The API names mixed FPS "0"; the literal "mix" is a 400 there.
+      api.mapTopHistory({ source: "jh", checkpointId: 901, fps: "mix" }),
+    ).rejects.toMatchObject({ kind: "invalid-argument" });
+    await expect(
       api.replayWatchAggregate({ source: "j4l", ownerPlayerId: 0 }),
     ).rejects.toMatchObject({ kind: "invalid-argument" });
     await expect(
@@ -382,6 +467,7 @@ function responseFor(pathname: string): unknown {
   if (pathname.includes("/leaderboard/")) return leaderboardFixture;
   if (pathname.endsWith("/map/all")) return mapsFixture;
   if (pathname.endsWith("/map/tops")) return topRunsFixture;
+  if (pathname.endsWith("/map/top-history")) return topRunsFixture;
   if (pathname.endsWith("/map/players-playtime")) return mapPlayersPlaytimeFixture;
   if (pathname.endsWith("/player/all") || pathname.endsWith("/player/id-from-name")) {
     return playersFixture;
@@ -399,4 +485,93 @@ function responseFor(pathname: string): unknown {
   if (pathname.endsWith("/replay/watch-aggregate")) return replayWatchAggregateFixture;
   if (pathname.endsWith("/replay/watch-rankings")) return replayWatchRankingsFixture;
   throw new Error(`Unhandled fixture path: ${pathname}`);
+}
+
+/** The contract's sample: `source` omitted, `ender` empty, a placeholder date, a nameless player. */
+const topHistoryRows = [
+  {
+    rank: 1,
+    totalNr: 3,
+    player_id: 101,
+    playername: "",
+    mapname: "mp_6jump",
+    cpid: 4875,
+    ender: "",
+    nadejumps: 0,
+    time_played_string: "2:03.00",
+    time_played: 123,
+    load_count: 14,
+    save_count: 22,
+    nade_throws: 0,
+    time_created: "2013-11-10T00:00:00+01:00",
+    run_id: 1200,
+    fps: "125",
+    type: "jump",
+    score: 0,
+  },
+  {
+    rank: 1,
+    totalNr: 3,
+    player_id: 102,
+    playername: "^1Bra^7vo",
+    mapname: "mp_6jump",
+    cpid: 4875,
+    ender: "",
+    nadejumps: 0,
+    time_played_string: "1:26.55",
+    time_played: 86,
+    load_count: 3,
+    save_count: 9,
+    nade_throws: 0,
+    time_created: "2016-07-02T21:14:55+02:00",
+    run_id: 88410,
+    fps: "125",
+    type: "jump",
+    score: 0,
+  },
+  {
+    rank: 1,
+    totalNr: 3,
+    player_id: 103,
+    playername: "charlie",
+    mapname: "mp_6jump",
+    cpid: 4875,
+    ender: "",
+    nadejumps: 0,
+    time_played_string: "1:10.10",
+    time_played: 70,
+    load_count: 0,
+    save_count: 0,
+    nade_throws: 0,
+    time_created: "2024-02-18T17:45:09+01:00",
+    run_id: 5120033,
+    fps: "125",
+    type: "jump",
+    score: 0,
+  },
+];
+
+/** The 19-field positional `PlayerRun` of the MessagePack encoding; field 0 is the source. */
+function positionalRun(run: (typeof topHistoryRows)[number]): unknown[] {
+  return [
+    "",
+    run.rank,
+    run.totalNr,
+    run.player_id,
+    run.playername,
+    run.mapname,
+    run.cpid,
+    run.ender,
+    run.nadejumps,
+    run.time_played_string,
+    run.time_played,
+    run.load_count,
+    run.save_count,
+    run.nade_throws,
+    run.time_created,
+    run.run_id,
+    run.fps,
+    run.type,
+    run.score,
+  ];
 }

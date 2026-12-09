@@ -1,0 +1,814 @@
+.server-card {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  transition: border-color var(--cjs-duration-fast) var(--cjs-ease-standard);
+}
+
+.server-card:hover {
+  border-color: var(--cjs-color-border-strong);
+}
+
+/* An offline server steps back in every layout until it is pointed at or
+   focused; its hollow status dot still says why. */
+.server-card:has(.server-card__status[data-state="offline"]):not(:hover, :focus-within) {
+  opacity: 0.55;
+}
+
+.server-card:has(.server-card__status[data-state="offline"]) .server-card__visual-image {
+  filter: grayscale(1);
+}
+
+/* A fixed ratio keeps the art the same size across a row; a long roster
+   in a neighbouring card stretches only the body. */
+.server-card__visual {
+  position: relative;
+  display: grid;
+  aspect-ratio: 16 / 9;
+  align-content: space-between;
+  gap: var(--cjs-space-4);
+  isolation: isolate;
+  padding: var(--cjs-space-3);
+  background-image: url("/server-map-backdrop.webp");
+  background-position: center;
+  background-size: cover;
+}
+
+/* Map screenshots run from near-white to near-black, so the overlaid text
+   needs its own contrast rather than the artwork's. */
+.server-card__visual::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0.75),
+    rgb(0 0 0 / 0.2) 42%,
+    rgb(0 0 0 / 0.25) 58%,
+    rgb(0 0 0 / 0.85)
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.server-card__visual-image {
+  position: absolute;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: cover;
+}
+
+.server-card__header,
+.server-card__map {
+  position: relative;
+  z-index: 2;
+}
+
+.server-card__header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--cjs-space-3);
+}
+
+.server-card__country {
+  width: var(--cjs-control-height-sm);
+  height: var(--cjs-control-height-sm);
+  filter: drop-shadow(0 1px 3px var(--cjs-color-page));
+}
+
+.server-card__header h2 {
+  overflow: hidden;
+  color: var(--cjs-color-text);
+  font-size: var(--cjs-font-size-sm);
+  line-height: var(--cjs-line-height-tight);
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+  white-space: nowrap;
+}
+
+.server-card__status {
+  position: relative;
+  display: block;
+  width: var(--cjs-space-3);
+  height: var(--cjs-space-3);
+  border: calc(var(--cjs-border-width) * 2) solid var(--cjs-color-status-offline);
+  border-radius: var(--cjs-radius-pill);
+  background: var(--cjs-color-page);
+  box-shadow: 0 0 0 var(--cjs-space-1) var(--cjs-color-page);
+}
+
+.server-card__status[data-state="online"] {
+  border-color: var(--cjs-color-status-online);
+  background: var(--cjs-color-status-online);
+}
+
+.server-card__status::after {
+  position: absolute;
+  top: var(--cjs-space-5);
+  right: 0;
+  padding: var(--cjs-space-1) var(--cjs-space-2);
+  border-radius: var(--cjs-radius-sm);
+  background: var(--cjs-color-page);
+  color: var(--cjs-color-text);
+  content: attr(data-tooltip);
+  font-size: var(--cjs-font-size-xs);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.server-card__status:hover::after {
+  opacity: 1;
+}
+
+.server-card__map {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cjs-space-1) var(--cjs-space-3);
+}
+
+/* The one number worth reading from across the page: a solid accent pill,
+   pushed to the far edge so counts line up down a list. */
+.server-card__count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cjs-space-1);
+  margin-inline-start: auto;
+  padding: var(--cjs-space-1) var(--cjs-space-3);
+  border-radius: var(--cjs-radius-pill);
+  background: var(--cjs-color-backdrop);
+  color: var(--cjs-color-accent-strong);
+  font-size: var(--cjs-font-size-md);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--cjs-font-weight-semibold);
+  line-height: var(--cjs-line-height-tight);
+}
+
+.server-card__map a,
+.server-card__map strong {
+  width: fit-content;
+  max-width: 100%;
+  color: var(--cjs-color-text);
+  font-size: var(--cjs-font-size-lg);
+  font-weight: var(--cjs-font-weight-bold);
+  line-height: var(--cjs-line-height-tight);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+}
+
+.server-card__map a {
+  display: grid;
+}
+
+.server-card__map a:hover span,
+.server-card__map a:focus-visible span {
+  color: var(--cjs-color-accent-strong);
+}
+
+.server-card__body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--cjs-space-2);
+  padding: var(--cjs-space-3);
+}
+
+/* The whole address is the copy button, drawn as a field so it reads as a
+   target without hover. */
+.server-card .server-card__address {
+  min-width: 0;
+  padding: var(--cjs-space-1) var(--cjs-space-2);
+  border-color: var(--cjs-color-border);
+  background: var(--cjs-color-panel-soft);
+}
+
+.server-card__address .cjs-button__label {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cjs-space-2);
+}
+
+/* A long address wraps on a narrow card: half an address is no use to read. */
+.server-card__address code {
+  min-width: 0;
+  color: var(--cjs-color-text);
+  font-family: var(--cjs-font-mono);
+  font-size: var(--cjs-font-size-sm);
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.server-card__address svg {
+  flex: none;
+}
+
+/*
+ * On the full card the address sits on the map art, under the domain, so it
+ * takes no room from the roster. It is plain shadowed text until pointed at or
+ * focused, when a dark backing shows it is a button.
+ */
+.server-card[data-layout="card"] .server-card__header {
+  grid-template-areas:
+    "flag domain status"
+    "flag address status";
+  row-gap: 0;
+}
+
+.server-card[data-layout="card"] .server-card__country {
+  grid-area: flag;
+}
+
+.server-card[data-layout="card"] .server-card__header h2 {
+  grid-area: domain;
+}
+
+.server-card[data-layout="card"] .server-card__status {
+  grid-area: status;
+}
+
+.server-card[data-layout="card"] :is(.server-card__address, .server-card__unavailable) {
+  grid-area: address;
+  justify-self: start;
+  max-width: 100%;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+}
+
+.server-card[data-layout="card"] .server-card__unavailable {
+  margin-block: 0;
+  color: var(--cjs-color-text);
+}
+
+.server-card[data-layout="card"] .server-card__address {
+  min-height: var(--cjs-space-6);
+  margin-inline-start: calc(-1 * var(--cjs-space-2));
+  padding-block: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+.server-card[data-layout="card"] .server-card__address:is(:hover, :focus-visible) {
+  background: var(--cjs-color-backdrop);
+}
+
+.server-card[data-layout="card"] .server-card__address svg {
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.8));
+}
+
+/* On the icon, not the button, so the button's hover colour cannot mask it. */
+.server-card__address[data-copy-state="copied"] svg {
+  color: var(--cjs-color-accent-strong);
+}
+
+.server-card__address[data-copy-state="failed"] svg {
+  color: var(--cjs-color-danger);
+}
+
+.server-card__roster {
+  display: grid;
+  align-content: start;
+  gap: var(--cjs-space-1);
+}
+
+@property --server-card-roster-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* Busier servers scroll instead of stretching the card. Eight and a half rows
+   fit a typical server outright and leave the ninth visibly cut off, and a
+   bottom fade that shrinks away as the list reaches its end makes the overflow
+   obvious before anyone scrolls. */
+.server-card__roster ul {
+  display: grid;
+  gap: 0;
+  max-height: calc(
+    8.5 *
+      (
+        var(--cjs-font-size-md) * var(--cjs-line-height-normal) + 2 * var(--cjs-space-1) +
+          var(--cjs-border-width)
+      )
+  );
+  /* Inline room so the scroll container doesn't clip link focus rings. */
+  margin: 0 calc(-1 * var(--cjs-space-2));
+  padding: 0 var(--cjs-space-2);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  list-style: none;
+  /* The solid strip on the right keeps the fade off the scrollbar, so the
+     thumb never dims when it reaches the bottom. */
+  mask-image:
+    linear-gradient(#000, #000),
+    linear-gradient(to bottom, #000 calc(100% - var(--server-card-roster-fade)), transparent);
+  mask-position:
+    right,
+    0 0;
+  mask-repeat: no-repeat;
+  mask-size:
+    var(--cjs-space-2) 100%,
+    100% 100%;
+  animation: server-card-roster-fade linear both;
+  animation-timeline: scroll(self);
+}
+
+/* macOS overlay scrollbars hide until scrolling, so draw a thin persistent
+   one. Chromium ignores these pseudo-elements once scrollbar-width or
+   scrollbar-color is set, which is why those stay behind the Firefox query. */
+.server-card__roster ul::-webkit-scrollbar {
+  width: 6px;
+}
+
+.server-card__roster ul::-webkit-scrollbar-thumb {
+  border-radius: var(--cjs-radius-pill);
+  background: var(--cjs-color-border-strong);
+}
+
+.server-card__roster ul::-webkit-scrollbar-thumb:hover {
+  background: var(--cjs-color-text-subtle);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .server-card__roster ul {
+    scrollbar-color: var(--cjs-color-border-strong) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+@keyframes server-card-roster-fade {
+  from {
+    --server-card-roster-fade: var(--cjs-space-8);
+  }
+
+  to {
+    --server-card-roster-fade: 0px;
+  }
+}
+
+.server-card__roster li {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cjs-space-2);
+  padding: var(--cjs-space-1) 0;
+  color: var(--cjs-color-text);
+  font-size: var(--cjs-font-size-md);
+  line-height: var(--cjs-line-height-normal);
+}
+
+/* A hairline between rows keeps the eye on one line from name to ping. */
+.server-card__roster li + li {
+  border-top: var(--cjs-border-width) solid var(--cjs-color-border);
+}
+
+.server-card__roster li .cjs-link,
+.server-card__roster li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-card__roster li .cjs-link {
+  min-width: 0;
+  font-weight: inherit;
+}
+
+.server-card__roster > p,
+.server-card__roster-empty,
+.server-card__unavailable {
+  color: var(--cjs-color-text-subtle);
+  font-size: var(--cjs-font-size-xs);
+}
+
+/*
+ * The auto margin pulls the admin level over beside the ping. The level ramps
+ * from grey (below 60) through bronze (60-89) to a solid gold pill (90+), on
+ * fixed podium colours so it reads the same in every theme. Only the top tier
+ * is filled; the content-box minimum keeps 9, 60 and 101 the same width.
+ */
+.server-card__roster li .server-card__admin {
+  --admin-t: calc(var(--admin-level) / 59);
+
+  flex: none;
+  justify-content: center;
+  box-sizing: content-box;
+  min-width: 3ch;
+  margin-inline-start: auto;
+  border-color: color-mix(in srgb, currentcolor 35%, transparent);
+  background: transparent;
+  color: color-mix(
+    in oklch,
+    var(--cjs-color-text) calc(var(--admin-t) * 45%),
+    var(--cjs-color-text-subtle)
+  );
+  font-variant-numeric: tabular-nums;
+}
+
+.server-card__roster li .server-card__admin[data-tier="mid"] {
+  --admin-t: calc((var(--admin-level) - 60) / 29);
+
+  border-color: color-mix(in srgb, currentcolor 70%, transparent);
+  color: color-mix(
+    in oklch,
+    var(--cjs-color-podium-gold) calc(var(--admin-t) * 55%),
+    var(--cjs-color-podium-bronze)
+  );
+  font-weight: var(--cjs-font-weight-semibold);
+}
+
+.server-card__roster li .server-card__admin[data-tier="top"] {
+  --admin-t: calc((var(--admin-level) - 90) / 11);
+
+  border-color: var(--cjs-color-podium-gold);
+  background: color-mix(
+    in oklch,
+    var(--cjs-color-podium-gold) calc(70% + var(--admin-t) * 30%),
+    var(--cjs-color-podium-bronze)
+  );
+  box-shadow: 0 0 calc(var(--admin-t) * var(--cjs-space-3))
+    color-mix(in srgb, var(--cjs-color-podium-gold) 60%, transparent);
+  color: var(--cjs-color-page);
+  font-weight: var(--cjs-font-weight-bold);
+  /* Only 101, the highest level, gets a ring: the width is zero below it. */
+  outline: calc(max(0, var(--admin-level) - 100) * 2 * var(--cjs-border-width)) solid
+    var(--cjs-color-podium-gold);
+  outline-offset: calc(2 * var(--cjs-border-width));
+}
+
+/* Fixed-width digits keep pings aligned down the column. */
+.server-card__roster li small {
+  flex: none;
+  color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Only a ping worth worrying about gets a colour. */
+.server-card__roster li small[data-quality="fair"] {
+  color: var(--cjs-color-accent-secondary);
+}
+
+.server-card__roster li small[data-quality="poor"] {
+  color: var(--cjs-color-danger);
+}
+
+.server-card__roster-empty,
+.server-card__unavailable {
+  margin-block: auto;
+}
+
+/*
+ * An empty server in the grid is one short tile: map art, name over map, copy.
+ * The art is a 16:9 strip down the visual's left edge with the text padded
+ * clear of it, so the backdrop still fills in when a map has no screenshot. The
+ * flag and status sit on the art, as they do on a full card, which leaves the
+ * whole text column to the domain. The art takes the width the longest tracked
+ * domain and the copy button leave over, so it is largest three to a row and
+ * shrinks on a phone before any name is cut short.
+ */
+.server-card[data-layout="tile"] {
+  container-type: inline-size;
+  grid-template: auto / minmax(0, 1fr) fit-content(7rem);
+}
+
+.server-card[data-layout="tile"] .server-card__visual {
+  --server-card-thumb: clamp(var(--cjs-space-12), 100cqi - 14.5rem, 11rem);
+
+  min-height: calc(var(--server-card-thumb) * 9 / 16);
+  aspect-ratio: auto;
+  align-content: center;
+  gap: var(--cjs-space-1);
+  padding: var(--cjs-space-2) 0 var(--cjs-space-2)
+    calc(var(--server-card-thumb) + var(--cjs-space-3));
+  background-image: none;
+}
+
+.server-card[data-layout="tile"] .server-card__visual::before {
+  z-index: 0;
+  background: url("/server-map-backdrop.webp") center / cover;
+}
+
+.server-card[data-layout="tile"] .server-card__visual::before,
+.server-card[data-layout="tile"] .server-card__visual-image {
+  width: var(--server-card-thumb);
+}
+
+.server-card[data-layout="tile"] .server-card__header {
+  display: contents;
+}
+
+.server-card[data-layout="tile"] :is(.server-card__country, .server-card__status) {
+  position: absolute;
+  z-index: 1;
+  top: var(--cjs-space-1);
+  left: var(--cjs-space-1);
+}
+
+.server-card[data-layout="tile"] .server-card__country {
+  width: var(--cjs-space-5);
+  height: var(--cjs-space-5);
+}
+
+.server-card[data-layout="tile"] .server-card__status {
+  top: var(--cjs-space-2);
+  left: calc(var(--server-card-thumb) - var(--cjs-space-5));
+}
+
+.server-card[data-layout="tile"] .server-card__map {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.server-card[data-layout="tile"] .server-card__map :is(a, strong) {
+  color: var(--cjs-color-text-muted);
+  font-weight: var(--cjs-font-weight-medium);
+}
+
+/* The copy control is the tile's end strip: a target as tall as the tile,
+   behind a hairline, tinted on hover. It sits flush with the tile's clipped
+   edge, so its focus ring is drawn inside it. */
+.server-card[data-layout="tile"] .server-card__body {
+  padding: 0;
+}
+
+.server-card[data-layout="tile"] .server-card__address {
+  --cjs-focus-ring: inset 0 0 0 calc(2 * var(--cjs-border-width)) var(--cjs-color-accent-strong);
+
+  flex: 1;
+  padding-inline: var(--cjs-space-3);
+  border-width: 0 0 0 var(--cjs-border-width);
+  border-radius: 0;
+  background: transparent;
+}
+
+/* Off the map art, the text needs no shadow and runs at list size. The tile
+   and the list row share these. */
+.server-card:not([data-layout="card"]) .server-card__header h2 {
+  margin: 0;
+}
+
+.server-card:not([data-layout="card"])
+  :is(.server-card__header h2, .server-card__map a, .server-card__map strong) {
+  text-shadow: none;
+}
+
+.server-card:not([data-layout="card"]) .server-card__map :is(a, strong) {
+  display: block;
+  overflow: hidden;
+  font-size: var(--cjs-font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-card:not([data-layout="card"]) .server-card__status {
+  box-shadow: 0 0 0 calc(2 * var(--cjs-border-width)) var(--cjs-color-page);
+}
+
+/*
+ * List view: one row per server. Every wrapper falls away and the row's own
+ * grid places each part by name. Below the wide breakpoint a row is a short
+ * card, read like the full one: the flag beside the domain, the map with its
+ * count, the copy control at the end, the players underneath. From there the
+ * rows share the list's column tracks and read as one table: server over its
+ * address, map, players.
+ */
+.server-card[data-layout="row"] {
+  position: relative;
+  overflow: visible;
+  grid-template:
+    "flag server server copy"
+    "flag map count copy"
+    "players players players players"
+    / auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--cjs-space-1) var(--cjs-space-3);
+  padding: var(--cjs-space-2) var(--cjs-space-3);
+}
+
+.server-card[data-layout="row"]
+  :is(.server-card__visual, .server-card__header, .server-card__map, .server-card__body) {
+  display: contents;
+}
+
+/* A row carries no map art, so nothing is left for the scrim to cover. */
+.server-card[data-layout="row"] .server-card__visual::before {
+  display: none;
+}
+
+/* The flag stands for the server the way an avatar would, and the status sits
+   on its corner as a presence dot. */
+.server-card[data-layout="row"] :is(.server-card__country, .server-card__status) {
+  grid-area: flag;
+}
+
+/* Centred on the flag, then pushed out to its lower corner. */
+.server-card[data-layout="row"] .server-card__status {
+  margin: var(--cjs-space-5) 0 0 var(--cjs-space-5);
+  place-self: center;
+}
+
+.server-card[data-layout="row"] .server-card__header h2 {
+  grid-area: server;
+}
+
+.server-card[data-layout="row"] .server-card__map :is(a, strong) {
+  grid-area: map;
+}
+
+/*
+ * Hovering or focusing the map name floats its screenshot beside it, once the
+ * card has waited a beat and put the image in the document. It is positioned
+ * against the map's grid cell, out of flow, so it never moves a row, and it is
+ * no wider than that cell, so it never leaves the viewport sideways. It stays
+ * invisible until it has loaded, so a missing image never shows a frame.
+ */
+.server-card__preview {
+  position: absolute;
+  z-index: var(--cjs-layer-raised);
+  top: 100%;
+  width: min(20rem, 100%);
+  margin-block: var(--cjs-space-2);
+  grid-area: map;
+  border: var(--cjs-border-width) solid var(--cjs-color-border-strong);
+  border-radius: var(--cjs-radius-md);
+  box-shadow: var(--cjs-shadow-elevated);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.server-card__preview[data-placement="above"] {
+  top: auto;
+  bottom: 100%;
+}
+
+.server-card__preview[data-loaded] {
+  animation: server-card-preview-in var(--cjs-duration-fast) var(--cjs-ease-standard);
+  visibility: visible;
+}
+
+@keyframes server-card-preview-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* The address is reference data: a quiet bare button until hovered or focused,
+   hung into the gap so its content lines up with the row's edge. The domain
+   already names the server, so the short card keeps only the copy control, as
+   tall as the two lines beside it. */
+.server-card[data-layout="row"] .server-card__address {
+  grid-area: copy;
+  align-self: stretch;
+  justify-self: end;
+  margin-inline-end: calc(-1 * var(--cjs-space-2));
+  border-color: transparent;
+  background: transparent;
+}
+
+.server-card[data-layout="row"] .server-card__address code {
+  display: none;
+  color: inherit;
+  font-size: var(--cjs-font-size-xs);
+}
+
+/* An empty row recedes so the busy ones carry the list. */
+.server-card[data-layout="row"][data-populated="false"]
+  :is(.server-card__header h2, .server-card__map a, .server-card__map strong) {
+  color: var(--cjs-color-text-muted);
+}
+
+.server-card[data-layout="row"] :is(.server-card__roster-empty, .server-card__unavailable) {
+  grid-column: server;
+  margin-block: 0;
+}
+
+/* On the card the count sits on map art and needs a dark backing; in a row it
+   is one label among text, so a tint is enough. */
+.server-card[data-layout="row"] .server-card__count {
+  grid-area: count;
+  justify-content: center;
+  margin: 0;
+  padding-inline: var(--cjs-space-2);
+  background: var(--cjs-color-accent-surface);
+  font-size: var(--cjs-font-size-sm);
+}
+
+/*
+ * One player to a line, as on the full card: the name, then the admin level
+ * and the ping at the line's end. The lines are short and the row grows to
+ * hold them all, so nothing scrolls or fades. The roster keeps to the width
+ * the list gives its Players column, so a name never sits far from its ping.
+ */
+.server-card[data-layout="row"] .server-card__roster {
+  max-width: var(--servers-list-players);
+  grid-area: players;
+}
+
+.server-card[data-layout="row"] ul {
+  max-height: none;
+  overflow: visible;
+  mask-image: none;
+}
+
+.server-card[data-layout="row"] li {
+  min-height: var(--cjs-space-8);
+  padding: 0;
+}
+
+.server-card[data-layout="row"] .server-card__admin {
+  padding-block: 0;
+}
+
+/* Room for three digits, so the levels stand in one column whatever the ping. */
+.server-card[data-layout="row"] small {
+  min-width: 6ch;
+  text-align: end;
+}
+
+@media (min-width: 68rem) {
+  /* Every cell starts at the row's top, so a busy server grows downwards from
+     one line: domain, map, count and first player. The spare third track takes
+     the height of a long roster, which keeps the address tight under its
+     domain. */
+  .server-card[data-layout="row"] {
+    --server-card-count: calc(var(--cjs-space-12) + var(--cjs-space-2));
+
+    grid-template-areas:
+      "flag server map players"
+      "flag copy . players"
+      ". . . players";
+    grid-template-rows: auto auto 1fr;
+    grid-template-columns: subgrid;
+    align-items: start;
+    /* The list's own column gap, so the cells sit exactly under its labels. */
+    gap: 0 var(--cjs-space-4);
+    /* One hairline between rows, the same above a busy row and on hover. */
+    border-width: var(--cjs-border-width) 0 0;
+    border-color: var(--cjs-color-border);
+    border-radius: 0;
+    box-shadow: none;
+    transition: none;
+  }
+
+  .server-card[data-layout="row"]:last-child {
+    border-radius: 0 0 var(--cjs-radius-md) var(--cjs-radius-md);
+  }
+
+  /* A wide row is a long way to read across; the tint keeps the eye on it. */
+  .server-card[data-layout="row"]:hover {
+    background-image: linear-gradient(var(--cjs-color-panel-hover), var(--cjs-color-panel-hover));
+  }
+
+  .server-card[data-layout="row"] .server-card__country {
+    align-self: center;
+  }
+
+  /* The domain and its address close up as one two-line cell. */
+  .server-card[data-layout="row"] :is(.server-card__address, .server-card__unavailable) {
+    grid-area: copy;
+    align-self: start;
+    justify-self: start;
+    margin-block-start: var(--cjs-space-1);
+  }
+
+  .server-card[data-layout="row"] .server-card__address {
+    min-height: var(--cjs-space-6);
+    margin-inline: calc(-1 * var(--cjs-space-2)) 0;
+    padding-block: 0;
+  }
+
+  .server-card[data-layout="row"] .server-card__address code {
+    display: inline;
+  }
+
+  /* The count leads the players it counts. It is one width in every row and
+     the roster is padded clear of it, so the names, or the note that there are
+     none, start on one line down the list. Both are taller than the text
+     beside them and rise by the difference to share its centre line. */
+  .server-card[data-layout="row"] .server-card__count {
+    width: var(--server-card-count);
+    grid-area: players;
+    justify-self: start;
+    padding-inline: 0;
+  }
+
+  .server-card[data-layout="row"] :is(.server-card__count, .server-card__roster) {
+    margin-block-start: calc(-1 * var(--cjs-space-1));
+  }
+
+  .server-card[data-layout="row"] :is(.server-card__roster, .server-card__roster-empty) {
+    grid-area: players;
+    padding-inline-start: calc(var(--server-card-count) + var(--cjs-space-2));
+  }
+}

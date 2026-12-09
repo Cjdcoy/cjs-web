@@ -1,40 +1,29 @@
-import { Check, CircleAlert, Clipboard, Grid2X2, List, RefreshCw, Users } from "lucide-react";
-import { useId, useMemo, useState, type CSSProperties } from "react";
-import {
-  Badge,
-  Button,
-  Card,
-  CodPlayerName,
-  CountryFlag,
-  EmptyState,
-  ErrorState,
-  IconButton,
-  Link,
-  SegmentedControl,
-  VisuallyHidden,
-} from "../../components/ui";
-import { getMapImageSources } from "../../lib/mapImages";
+import { Grid2X2, List, Pause, RefreshCw, TriangleAlert } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { Button, EmptyState, ErrorState, IconButton, SegmentedControl } from "../../components/ui";
 import {
   booleanQueryParam,
   defineQuerySchema,
   enumQueryParam,
-  mapDetailPath,
-  playerDetailPath,
   useQueryState,
   type SourceId,
 } from "../../lib/routing";
+import { ServerCard } from "./ServerCard";
 import {
   SERVER_GAMES,
   filterServers,
-  formatUpdatedTime,
+  sortServersByActivity,
   type ServerGame,
-  type ServerPlayerViewModel,
   type ServerViewModel,
 } from "./serverModel";
 import { useLiveServers, type LiveServersState, type ServerLoader } from "./useLiveServers";
 import "./servers.css";
 
 type ServerView = "grid" | "list";
+
+interface SourcedServer extends ServerViewModel {
+  readonly source: SourceId;
+}
 
 const serverQuerySchema = defineQuerySchema({
   game: enumQueryParam(SERVER_GAMES, "cod2"),
@@ -47,21 +36,10 @@ const sourceNames: Readonly<Record<SourceId, string>> = {
   jh: "JumpersHeaven",
 };
 
-const serverSources = ["j4l", "jh"] as const satisfies readonly SourceId[];
-
-const serverCountries: Readonly<Record<string, { code: string; name: string }>> = {
-  au: { code: "AU", name: "Australia" },
-  de: { code: "DE", name: "Germany" },
-  fr: { code: "FR", name: "France" },
-  gb: { code: "GB", name: "United Kingdom" },
-  hk: { code: "HK", name: "Hong Kong" },
-  hu: { code: "HU", name: "Hungary" },
-  ro: { code: "RO", name: "Romania" },
-  ru: { code: "RU", name: "Russia" },
-  uae: { code: "AE", name: "United Arab Emirates" },
-  uk: { code: "GB", name: "United Kingdom" },
-  us: { code: "US", name: "United States" },
-};
+const updatedTimeFormat = new Intl.DateTimeFormat(undefined, {
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 export interface ServersPageProps {
   readonly loadServers?: ServerLoader;
@@ -72,6 +50,7 @@ export interface ServersPageProps {
 export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: ServersPageProps = {}) {
   const [filters, setFilters] = useQueryState(serverQuerySchema);
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const emptyHeadingId = useId();
   const j4lState = useLiveServers("j4l", {
     autoRefresh,
     loadServers,
@@ -84,25 +63,39 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
     pollIntervalMs,
     staleAfterMs,
   });
-  const j4lServers = useMemo(
-    () => filterServers(j4lState.data?.servers ?? [], filters.populated, "cod2"),
-    [filters.populated, j4lState.data?.servers],
-  );
-  const jhServers = useMemo(
-    () => filterServers(jhState.data?.servers ?? [], filters.populated, filters.game),
-    [filters.game, filters.populated, jhState.data?.servers],
-  );
-  const sourceGroups = [
-    { source: serverSources[0], state: j4lState, servers: j4lServers },
-    { source: serverSources[1], state: jhState, servers: jhServers },
+  const j4lServers = j4lState.data?.servers;
+  const jhServers = jhState.data?.servers;
+  // Every server of the selected game from both trackers, busiest first.
+  const gameServers = useMemo(() => {
+    const sourced = (source: SourceId, servers: readonly ServerViewModel[] = []) =>
+      filterServers(servers, false, filters.game).map((server): SourcedServer => ({
+        ...server,
+        source,
+      }));
+    return sortServersByActivity([
+      // Jump4Life only tracks Call of Duty 2.
+      ...(filters.game === "cod2" ? sourced("j4l", j4lServers) : []),
+      ...sourced("jh", jhServers),
+    ]);
+  }, [filters.game, j4lServers, jhServers]);
+  const populatedServers = gameServers.filter((server) => server.playerCount > 0);
+  const emptyServers = filters.populated
+    ? []
+    : gameServers.filter((server) => server.playerCount === 0);
+  const matchingServers = populatedServers.length + emptyServers.length;
+  const playersOnline = populatedServers.reduce((total, server) => total + server.playerCount, 0);
+
+  const sourceStates = [
+    { source: "j4l", state: j4lState },
+    { source: "jh", state: jhState },
   ] as const;
-  const visibleSourceGroups: ReadonlyArray<(typeof sourceGroups)[number]> =
-    filters.game === "cod4" ? sourceGroups.filter(({ source }) => source === "jh") : sourceGroups;
-  // A source still on its first request holds skeleton cards in the shared grid.
-  const loadingSourceCount = visibleSourceGroups.filter(
+  const visibleSourceStates: ReadonlyArray<(typeof sourceStates)[number]> =
+    filters.game === "cod4" ? sourceStates.filter(({ source }) => source === "jh") : sourceStates;
+  // A source still on its first request holds skeleton cards among the results.
+  const loadingSourceCount = visibleSourceStates.filter(
     ({ state }) => !state.data && state.initialLoading,
   ).length;
-  const states = sourceGroups.map(({ state }) => state);
+  const states = sourceStates.map(({ state }) => state);
   const dashboards = states.flatMap(({ data }) => (data ? [data] : []));
   const hasData = dashboards.length > 0;
   const initialLoading = !hasData && states.some((state) => state.initialLoading);
@@ -113,13 +106,9 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
     lastUpdatedAt === null ? [] : [lastUpdatedAt],
   );
   const lastUpdatedAt = updatedTimes.length > 0 ? Math.min(...updatedTimes) : null;
-  const matchingServers = visibleSourceGroups.reduce(
-    (total, group) => total + group.servers.length,
-    0,
-  );
   const reportingServers = dashboards.reduce((total, data) => total + data.servers.length, 0);
   const omittedServerCount = dashboards.reduce((total, data) => total + data.omittedServerCount, 0);
-  const failedDescription = sourceGroups
+  const failedDescription = sourceStates
     .flatMap(({ source, state }) => (state.error ? [`${sourceNames[source]}: ${state.error}`] : []))
     .join(" ");
   const refresh = () => {
@@ -132,7 +121,7 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
       <h1 className="cjs-visually-hidden">Live servers</h1>
 
       <section className="servers-toolbar" aria-label="Server display controls">
-        <div className="servers-toolbar__toggles">
+        <div className="servers-toolbar__group">
           <SegmentedControl<ServerGame>
             ariaLabel="Game version"
             value={filters.game}
@@ -150,6 +139,22 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
             />
             <span>Populated only</span>
           </label>
+        </div>
+
+        <ServerStatus
+          // A tracker still on its first request would make the counts read too low.
+          summary={
+            hasData && loadingSourceCount === 0
+              ? formatLiveSummary(playersOnline, populatedServers.length, gameServers.length)
+              : null
+          }
+          failed={failed}
+          lastUpdatedAt={lastUpdatedAt}
+          paused={hasData && !autoRefresh}
+          stale={stale}
+        />
+
+        <div className="servers-toolbar__group">
           <label className="servers-toggle">
             <input
               type="checkbox"
@@ -158,9 +163,6 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
             />
             <span>Auto-refresh</span>
           </label>
-        </div>
-
-        <div className="servers-toolbar__actions">
           <SegmentedControl<ServerView>
             ariaLabel="Server layout"
             className="servers-view-switch"
@@ -192,15 +194,18 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
         </div>
       </section>
 
-      <ServerRequestStatus
-        failed={failed}
-        initialLoading={initialLoading}
-        refreshing={refreshing}
-        stale={stale}
-        lastUpdatedAt={lastUpdatedAt}
-      />
-
-      {initialLoading && <ServerSkeleton />}
+      {initialLoading && (
+        <div className="servers-results">
+          <div className="servers-grid" data-view={filters.view}>
+            <ServerSkeletons count={filters.view === "list" ? 6 : 3} />
+          </div>
+          {filters.view === "grid" && !filters.populated && (
+            <div className="servers-grid" data-density="compact">
+              <ServerSkeletons count={3} />
+            </div>
+          )}
+        </div>
+      )}
 
       {failed && (
         <ErrorState
@@ -224,29 +229,70 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
             </div>
           )}
 
-          {visibleSourceGroups.map(({ source, state }) => (
+          {visibleSourceStates.map(({ source, state }) => (
             <ServerSourceNotice key={source} source={source} state={state} />
           ))}
 
           {matchingServers + loadingSourceCount > 0 ? (
             <div
-              className="servers-grid"
+              className="servers-results"
+              role="group"
               data-view={filters.view}
               aria-label={`${matchingServers} matching live ${matchingServers === 1 ? "server" : "servers"}`}
             >
-              {visibleSourceGroups.map(({ source, servers }) =>
-                servers.map((server) => (
-                  <ServerCard server={server} source={source} key={`${source}:${server.id}`} />
-                )),
+              {filters.view === "list" ? (
+                <div className="servers-grid" data-view="list">
+                  {/* Each row names its own parts, so the column labels are for the eye only. */}
+                  <div className="servers-list-head" aria-hidden="true">
+                    <span>Server</span>
+                    <span>Map</span>
+                    <span>Players</span>
+                  </div>
+                  {[...populatedServers, ...emptyServers].map((server) => (
+                    <ServerCard
+                      layout="row"
+                      server={server}
+                      source={server.source}
+                      key={`${server.source}:${server.id}`}
+                    />
+                  ))}
+                  <ServerSkeletons count={loadingSourceCount * 2} />
+                </div>
+              ) : (
+                <>
+                  {populatedServers.length + loadingSourceCount > 0 ? (
+                    <div className="servers-grid" data-view="grid">
+                      {populatedServers.map((server) => (
+                        <ServerCard
+                          server={server}
+                          source={server.source}
+                          key={`${server.source}:${server.id}`}
+                        />
+                      ))}
+                      <ServerSkeletons count={loadingSourceCount * 2} />
+                    </div>
+                  ) : (
+                    <p className="servers-results__quiet">Nobody is playing right now.</p>
+                  )}
+                  {emptyServers.length > 0 && (
+                    <section className="servers-results__empty" aria-labelledby={emptyHeadingId}>
+                      <h2 id={emptyHeadingId}>
+                        Empty servers <span>{emptyServers.length}</span>
+                      </h2>
+                      <div className="servers-grid" data-density="compact">
+                        {emptyServers.map((server) => (
+                          <ServerCard
+                            layout="tile"
+                            server={server}
+                            source={server.source}
+                            key={`${server.source}:${server.id}`}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </>
               )}
-              {Array.from({ length: loadingSourceCount * 2 }, (_, index) => (
-                <div
-                  className="servers-card-skeleton cjs-skeleton"
-                  data-variant="card"
-                  aria-hidden="true"
-                  key={`skeleton:${index}`}
-                />
-              ))}
             </div>
           ) : reportingServers === 0 ? (
             <EmptyState
@@ -291,6 +337,14 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
   );
 }
 
+function formatLiveSummary(players: number, activeServers: number, servers: number): string {
+  if (servers === 0) return "No servers reporting";
+
+  const serverLabel = `${servers} ${servers === 1 ? "server" : "servers"}`;
+  if (players === 0) return `No players on ${serverLabel}`;
+  return `${players} ${players === 1 ? "player" : "players"} on ${activeServers} of ${serverLabel}`;
+}
+
 /** A failed source warns in place; the other source's servers stay usable. */
 function ServerSourceNotice({ source, state }: { source: SourceId; state: LiveServersState }) {
   if (!state.error || (!state.data && state.initialLoading)) return null;
@@ -315,237 +369,60 @@ function ServerSourceNotice({ source, state }: { source: SourceId; state: LiveSe
   );
 }
 
-function ServerRequestStatus({
+/**
+ * Only the live region's text is announced, so it holds what changes rarely:
+ * the summary and the stale and paused flags. The update time sits outside it
+ * as an absolute clock time, which stays true however long the page is left
+ * open and does not announce itself on every poll.
+ */
+function ServerStatus({
   failed,
-  initialLoading,
   lastUpdatedAt,
-  refreshing,
+  paused,
   stale,
+  summary,
 }: {
   failed: boolean;
-  initialLoading: boolean;
   lastUpdatedAt: number | null;
-  refreshing: boolean;
+  paused: boolean;
   stale: boolean;
+  summary: string | null;
 }) {
-  let message = "Waiting for live server data.";
-  if (initialLoading) message = "Loading live server data.";
-  else if (failed) message = "The live server request failed.";
-  else if (refreshing)
-    message = "Refreshing live server data while keeping the last update visible.";
-  else if (lastUpdatedAt !== null) {
-    message = `${stale ? "Data may be stale. Last updated" : "Updated"} ${formatUpdatedTime(lastUpdatedAt)}.`;
-  }
+  const state =
+    failed || stale ? "warning" : paused ? "paused" : summary === null ? "loading" : "live";
 
   return (
-    <p
-      className="servers-page__request-status"
-      data-stale={stale || undefined}
-      role="status"
-      aria-live="polite"
-    >
-      <span>{message}</span>
-    </p>
-  );
-}
-
-function ServerSkeleton({ count = 4 }: { count?: number }) {
-  return (
-    <div className="servers-grid" data-view="grid" role="status" aria-live="polite">
-      <span className="cjs-visually-hidden">Loading live servers</span>
-      {Array.from({ length: count }, (_, index) => (
-        <div className="servers-card-skeleton cjs-skeleton" data-variant="card" key={index} />
-      ))}
-    </div>
-  );
-}
-
-function ServerCard({ server, source }: { server: ServerViewModel; source: SourceId }) {
-  const headingId = useId();
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
-  const [imageFailed, setImageFailed] = useState(false);
-  const country = getServerCountry(server.domain);
-  const imageSources =
-    server.mapName === "Map unavailable" ? null : getMapImageSources(server.mapName);
-  const statusLabel = server.online ? "Online" : "Offline";
-  const copyLabel = server.connectionAddress
-    ? copyState === "copied"
-      ? `${server.connectionAddress} copied`
-      : copyState === "failed"
-        ? `Retry copying ${server.connectionAddress}`
-        : `Copy ${server.connectionAddress}`
-    : "Copy server address";
-  const copyTitle =
-    copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : "Copy address";
-
-  const copyAddress = async () => {
-    if (!server.connectionAddress) return;
-
-    try {
-      await navigator.clipboard.writeText(server.connectionAddress);
-      setCopyState("copied");
-    } catch {
-      setCopyState("failed");
-    }
-  };
-
-  return (
-    <Card
-      className="server-card"
-      padding="none"
-      variant={server.playerCount > 0 ? "strong" : "default"}
-      aria-labelledby={headingId}
-    >
-      <div className="server-card__visual">
-        {imageSources && !imageFailed && (
-          <img
-            className="server-card__visual-image"
-            src={imageSources.card}
-            srcSet={imageSources.srcSet}
-            sizes="(max-width: 48rem) 100vw, 33vw"
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => setImageFailed(true)}
-          />
-        )}
-        <header className="server-card__header">
-          <CountryFlag
-            className="server-card__country"
-            code={country.code}
-            label={country.name}
-            size="large"
-          />
-          <h2 id={headingId}>{server.domain}</h2>
-          <span
-            className="server-card__status"
-            data-state={server.online ? "online" : "offline"}
-            data-tooltip={statusLabel}
-            role="img"
-            aria-label={`Server ${statusLabel.toLowerCase()}`}
-          />
-        </header>
-
-        <div className="server-card__map">
-          {server.mapId !== null && server.game === "cod2" ? (
-            <a href={mapDetailPath(server.mapId, { lookup: "cpid", source })}>
-              <span>{server.mapName}</span>
-            </a>
-          ) : (
-            <strong>{server.mapName}</strong>
-          )}
-          {server.playerCount > 0 && (
-            <span className="server-card__count">
-              <Users size={15} aria-hidden="true" />
-              {server.playerCount}
-              <VisuallyHidden>
-                {server.playerCount === 1 ? " player online" : " players online"}
-              </VisuallyHidden>
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="server-card__body">
-        {server.connectionAddress ? (
-          <div className="server-card__address">
-            <code>{server.connectionAddress}</code>
-            <IconButton
-              className="server-card__copy"
-              label={copyLabel}
-              title={copyTitle}
-              size="small"
-              variant="ghost"
-              data-copy-state={copyState}
-              onClick={copyAddress}
-            >
-              {copyState === "copied" ? (
-                <Check size={16} aria-hidden="true" />
-              ) : copyState === "failed" ? (
-                <CircleAlert size={16} aria-hidden="true" />
-              ) : (
-                <Clipboard size={16} aria-hidden="true" />
-              )}
-            </IconButton>
-          </div>
+    <div className="servers-status" data-state={state}>
+      <p role="status" aria-live="polite">
+        {state === "warning" ? (
+          <TriangleAlert size={15} aria-hidden="true" />
+        ) : state === "paused" ? (
+          <Pause size={15} aria-hidden="true" />
         ) : (
-          <span className="server-card__unavailable">Connection address unavailable</span>
+          <span className="servers-status__dot" aria-hidden="true" />
         )}
-
-        <ServerRoster
-          players={server.players ?? []}
-          rosterKnown={server.players !== null}
-          source={source}
-          totalPlayers={server.playerCount}
-        />
-
-        <span className="cjs-visually-hidden" role="status" aria-live="polite">
-          {copyState === "copied"
-            ? `${server.connectionAddress} copied to clipboard.`
-            : copyState === "failed"
-              ? "The server address could not be copied."
-              : ""}
+        <span className="servers-status__summary">
+          {summary ?? (failed ? "The live server request failed." : "Loading live server data.")}
         </span>
-      </div>
-    </Card>
-  );
-}
-
-function getServerCountry(domain: string) {
-  const regionKey = domain.split(".")[0]?.toLowerCase() ?? "";
-  const country = serverCountries[regionKey];
-  if (!country) return { code: null, name: "Server region unavailable" };
-  return { code: country.code, name: country.name };
-}
-
-/** 90+ are the real power levels; 60-89 carry some power; below that is everyone else. */
-function adminTier(level: number) {
-  return level >= 90 ? "top" : level >= 60 ? "mid" : "low";
-}
-
-function ServerRoster({
-  players,
-  rosterKnown,
-  source,
-  totalPlayers,
-}: {
-  players: readonly ServerPlayerViewModel[];
-  rosterKnown: boolean;
-  source: SourceId;
-  totalPlayers: number;
-}) {
-  if (!rosterKnown || players.length === 0) {
-    return <p className="server-card__roster-empty">Server empty</p>;
-  }
-
-  return (
-    <div className="server-card__roster">
-      <ul aria-label="Players">
-        {players.map((player, index) => (
-          <li key={`${player.id ?? player.name}:${index}`}>
-            {player.id === null ? (
-              <CodPlayerName value={player.name} />
-            ) : (
-              <Link href={playerDetailPath(player.id, source)} variant="player">
-                <CodPlayerName value={player.name} />
-              </Link>
-            )}
-            {player.id !== null && player.admin > 0 && (
-              <Badge
-                className="server-card__admin"
-                data-tier={adminTier(player.admin)}
-                style={{ "--admin-level": player.admin } as CSSProperties}
-                title={`Admin level ${player.admin}`}
-              >
-                <VisuallyHidden>Admin level </VisuallyHidden>
-                {player.admin}
-              </Badge>
-            )}
-            {player.ping !== null && <small>{player.ping} ms</small>}
-          </li>
-        ))}
-      </ul>
-      {totalPlayers > players.length && <p>+{totalPlayers - players.length} more</p>}
+        {stale && <span className="servers-status__warning">Data may be stale</span>}
+        {paused && <span>Auto-refresh paused</span>}
+      </p>
+      {summary !== null && lastUpdatedAt !== null && (
+        <time dateTime={new Date(lastUpdatedAt).toISOString()}>
+          Updated {updatedTimeFormat.format(lastUpdatedAt)}
+        </time>
+      )}
     </div>
   );
+}
+
+function ServerSkeletons({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, index) => (
+    <div
+      className="servers-card-skeleton cjs-skeleton"
+      data-variant="card"
+      aria-hidden="true"
+      key={`skeleton:${index}`}
+    />
+  ));
 }

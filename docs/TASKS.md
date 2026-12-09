@@ -2801,6 +2801,231 @@ verify` passed with 35 files / 211 tests, formatting, lint, coverage, strict
   GPU). Two small main-thread costs remain: `ReplayPlayer` re-renders every animation frame while
   playing, and three.js recomputes a program key every frame.
 
+> CJS-084 to CJS-088 ship together in one pull request (`feat/servers-recent-record-history`).
+> Their size budgets in `scripts/check-performance.mjs` are set once for the combined change;
+> the per-task budget figures below were measured on each task alone.
+
+### CJS-084 — Best-runs map links open the wrong map page
+
+- **Status:** done (on `feat/servers-recent-record-history`)
+- **Owner/handoff:** Claude / player profile link fix
+- **Primary boundary:** `src/features/players/PlayerDetailPage.tsx`
+- **Outcome:** `/player/tops` rows carry a checkpoint ID (`cpid`), but the Best runs table linked
+  it as a map ID, so the map page looked up a map that does not exist. The link now passes
+  `lookup=cpid`, like the profile's other run links. Route completion already links by map ID.
+- **Validation:** checked against live data (player 46077: every `cpid` resolves through `cp_id`,
+  none through `mapid`). Typecheck and lint pass; the Best runs test asserts the new URL.
+
+### CJS-085 — Map record history
+
+- **Status:** done in the frontend; hidden until the backend route ships
+- **Owner/handoff:** Claude (Fable supervisor, frontend worker) / map record progression
+- **Dependencies:** `GET /api/v1/map/top-history?source=&cpid=&fps=` (built, not deployed: it
+  answers `404` in production today), the map detail page's route and FPS selection, the shared
+  `DataTable`, `ReplayLink` and `CodPlayerName`
+- **Primary boundary:** `src/features/maps` (`MapRecordHistory.tsx`, `RecordHistoryChart.tsx`,
+  `recordHistoryModel.ts`, `recordChartLayout.ts`, `recordHistory.css`, `useMapDetail.ts`,
+  `MapDetailPage.tsx`, `mapDetailModel.ts`), `src/lib/api/endpoints.ts` (`mapTopHistory`),
+  `src/lib/runDuration.ts` (moved from the player run analytics), `src/lib/routing/routes.ts`
+  (`playerRouteRunsPath`), `src/styles/tokens.css` (chart series colours),
+  `scripts/check-performance.mjs`, `e2e/fixtures/api.ts`
+- **Outcome:**
+  - The map page has a third view beside Top runs and Most played, **Record history**
+    (`?view=history`): every run that was ever the record on the selected route and FPS. It is
+    requested for the page's route and FPS, cancelled when either or the source changes, and
+    offered only once the API has answered with something other than `404`; a `404` hides the
+    view, and a link that asks for it opens the top runs instead. `503` shows a "still syncing"
+    note with a retry, a failure shows the page's error state with a retry, and a route nobody
+    has finished gets one quiet line and no tab.
+  - `api.mapTopHistory` reads the same `PlayerRun` rows as `/map/tops` in v1 JSON, v2 JSON and
+    positional MessagePack through the existing run normaliser.
+  - `recordHistoryModel.ts` turns the rows into records: holder, time (from the hundredths
+    string), date, what the record won on (the server orders records by nade jumps, then time,
+    then loads, so a record can be slower: the ledger says "1 fewer nade jump · 11.00s slower"),
+    and two separate measures of time. **Stood for** belongs to a run: how long it was the record
+    before any run replaced it, the holder's own next improvement included. A **lead** belongs to
+    a holder: the unbroken period one player held the record across consecutive records of their
+    own, so a holder who loses the record and takes it back has two leads, and the legend's
+    per-holder total is their sum ("6 records · led 12y 4mo over 2 leads"). The current run and
+    the current lead are measured to now and read "so far". The summary carries the record that
+    stood longest, the longest lead and the biggest drop. Rows are re-sorted by parsed date with
+    the array order as the tie-break, so a response in another order still reads correctly.
+    JumpersHeaven's placeholder date (`2013-11-10T00:00:00+01:00`) and missing or unreadable
+    dates are shown as "2013 or earlier" or "Date unknown", never measured and never the longest
+    of anything. Dates are read in the viewer's time zone, as on the Recent page, and a record
+    that shares its calendar day with another also shows its time of day.
+  - Four summary tiles: the current record and its holder (with "Holder has led …, since …" when
+    the current lead spans more than one record), "This run has stood", records and holders, and
+    the total improvement. Longest lead, stood longest and biggest drop are markers on the chart
+    and in the ledger only.
+  - The chart has one "Chart view" control with up to three views. **By record** spaces the
+    records evenly, one step each, with every step's time written beside it where there is room,
+    a strip under the plot giving how long each run stood (cells joined where one holder kept
+    the lead) and the dates as brackets under the columns they cover, grouped by day, month or
+    year. **Close-up** (offered when early records are far slower) is the same view with the
+    slower records pinned to the top edge as triangles. **By date** is the step line over
+    calendar time, extended to today, with one strip bar per lead and undated records drawn
+    dashed in a hatched lead-in. By date is the default (the owner's choice). The choice is
+    local state, not in the URL. Each record is a focusable
+    marker (arrow keys, Home, End, Enter to pin, Escape to unpin) whose label and tooltip give
+    the change, how long the run stood and the holder's lead. Up to three holders are coloured
+    (the current holder, then those who led longest), everyone else is neutral, and the legend
+    names them in plain text; hollow markers mark records won on nade jumps or loads, which may
+    step up. Hovering, focusing or pinning a marker highlights its ledger row.
+  - The ledger (newest first, switchable) is the chart's text alternative: a rail with one
+    marker per record in its holder's colour, joined by a line down the rows of one lead (the
+    marker is the button that pins the record on the chart; clicking the row does the same),
+    date with the time of day where needed, holder linked to their profile with the lead's
+    length on its first row, time, what changed, nade jumps, stood for, and the run links: the
+    replay (Jump4Life, on the same condition as the leaderboard's) and "All runs", the holder's
+    run history on this route and FPS (`/players/:id?source=&view=progress&fps=&map=<cpid>`,
+    both sources). Loads have no column; a record decided on loads says so under Change. It
+    shows twelve rows until expanded. Below 48rem each record is two lines instead of a card
+    (holder and time, then date, change, stood for and icon links), about 73px for a plain row
+    at 390px; in a column narrower than 56rem (a tablet, or beside the map videos) the cells
+    tighten and the links become icons before the table has to scroll.
+  - The view, its model and its stylesheet load as their own chunk when the view opens, so the
+    map page's own weight is unchanged.
+- **Validation:** `npx vitest run src/features/maps src/lib/api src/lib src/features/players`
+  (the one known locale-dependent failure in `PlayerDetailPage.test.tsx` aside), `npx tsc -b`,
+  `npx eslint . --max-warnings 0`, `npx prettier --check .`, `npm run build`. Unit tests cover
+  improvements, standing times, leads (a holder beating their own record, a holder losing and
+  regaining it, the current lead "so far", undated leads, per-holder totals), a single record,
+  same-day and same-instant records with their time of day in another time zone, placeholder,
+  missing and unreadable dates, a response out of order, records won on nade jumps or loads,
+  holder colour slots and blank names, and the chart layout (step path, lead-in, even spacing,
+  date groups, the default view rule, close-up, ticks). The endpoint is contract-tested in v2
+  JSON and positional MessagePack. Component tests cover success, the four tiles, the ledger's
+  columns, lead markers and run links, pinning from the chart, the marker and the row, the chart
+  view switch, the legend, the tab appearing, empty, `404` hidden, `503` with retry, error with
+  retry, and the request aborted on an FPS change and on unmount. Checked in Chrome (Playwright,
+  1440, 1180, 768, 390 and 320 px) against a local stand-in for the route built from real
+  `/map/tops` rows: 3, 6, 9, 13 and 15 records, same-day records, nade-jump records that step
+  up, seven placeholder dates, a holder with two leads, and a Jump4Life route with replay links.
+  The Playwright end-to-end suite was not run locally; its fixture serves the route.
+- **Remaining work/risks:** the backend route `GET /map/top-history` must ship before the view
+  appears; until then every map page view makes one request that answers `404`. Once it has
+  shipped everywhere, the availability probe can go and the tab can be shown unconditionally,
+  loading the history only when it is opened. Budgets raised: total JavaScript from 171.5 to
+  179.5 KiB (179.1 measured, 170.7 before) and total CSS from 23 to 25.5 KiB (25.5 measured,
+  22.9 before) for the first version, then to 187 KiB (186.6 measured, 184.2 before) and
+  29.5 KiB (29.3 measured, 28.2 before) for the by-record view, leads and the compact ledger;
+  the route increment is unchanged. The record history reads dates in the viewer's time zone
+  while the map page's other tabs and the By date axis ticks stay in UTC. By date still
+  overlaps the markers of records close together; By record, the tooltip and the ledger carry
+  the detail there. On a 320px phone a record with a lead line and a time of day takes three or
+  four lines rather than two.
+
+### CJS-086 — Recent page: daily grouping and readable table
+
+- **Status:** done (awaiting owner review; e2e not run locally)
+- **Owner/handoff:** Claude (Fable supervisor, UI worker) / Recent page
+- **Dependencies:** `/api/v1/runs/recent` (per-source cursors), the shared table and control
+  primitives, `ReplayLink`
+- **Primary boundary:** `src/features/recent` (`recentModel.ts`, `useRecentRuns.ts`,
+  `RecentDay.tsx`, `RecentPage.tsx`, `recent.css`, tests), `scripts/check-performance.mjs`
+- **Outcome:**
+  - The feed is one section per day (sticky heading: Today, Yesterday, then the weekday, with the
+    date beside it and the day's runs, players, maps and records). Each day is a real table:
+    Runs, Player, Map, FPS, Time, Nades, Rank, Source, Finished, plus an icon-only
+    replay column where replays exist.
+  - A player's runs on one route at one FPS on one day share one line that shows the best run.
+    A line with several runs has a disclosure ("3 runs") that opens every run of the group in
+    place, newest first, each noted as "Best run" or by how it fell short ("1.45 s slower",
+    "2 more loads", "1 more nade"). The whole line toggles for pointer users; links inside it
+    still navigate.
+  - Rank 1 and top 10 runs carry a gold or accent chip with an icon, records also a tinted row
+    and a gold edge; a run that is no longer the player's best shows a dash.
+  - Below 68rem each group is a card: the disclosure becomes a rail down its leading edge and the
+    runs behind it read as a compact log. Nothing clips at 320px.
+  - Toolbar: source filter (`?source=jh|j4l`, all by default), "Top 10 only" (`?top10=1`), the
+    zone the times are in, when the feed was last updated, and a refresh that keeps the list,
+    its depth and the open groups on screen.
+- **Decisions:**
+  - Group key (owner): day + source + player + route (`cpid`) + FPS; sources never merge. Best
+    run: fewest nadejumps, then time from `time_played_string`, then fewest loads; a tie goes to
+    the ranked run, then the earlier one.
+  - Days follow the viewer's time zone (`timeZone` and `locale` are props so tests pin them).
+    Groups are ordered by their latest run and the line's Finished cell shows that latest finish,
+    so the column reads top to bottom; the best run's own finish is in the expanded list.
+  - Load-more no longer advances both cursors. `buildRecentFeed` shows only the stretch every
+    source has covered (back to the newest of the sources' oldest loaded runs), holds older runs
+    back, and asks only the source that is behind for its next page, so a page appends below
+    what is on screen instead of splicing into it. The oldest day is marked "Partial day" and the
+    footer says from when runs are missing. Page size is the API maximum of 100.
+  - A refresh merges the new first page into what is loaded (`mergeRefreshedPage`) and replaces
+    it only when the page no longer reaches the loaded runs.
+  - Per source: a failing source shows a notice above the other's runs; a failed refresh keeps
+    the runs loaded earlier; the full error state appears only when nothing can be shown. While
+    one source's first page is pending the skeleton stays, so rows never reorder on arrival.
+  - Left out: map thumbnails (an image request per row for little gain at this density), country
+    flags (not in the payload), an FPS filter, relative times, auto-refresh.
+- **Validation:** `npx vitest run src/features/recent` (35 tests: grouping across players,
+  routes, FPS and sources, midnight and DST boundaries in named zones, best-run tie-breaks,
+  feed hold-back and append-only load-more, refresh merge, day labels; component tests for day
+  headings, one line per group, expand and collapse by click, keyboard and row click, links,
+  state across load-more, per-source errors, refresh, URL filters, axe). `npx tsc -b`,
+  `npx eslint . --max-warnings 0`, `npx prettier --check .` and `npm run build` pass. Checked in
+  Chrome through Playwright scripts against the live API and mocked states at 1440, 1100, 768,
+  390 and 320px. The e2e suite has no Recent assertions and was not run.
+- **Remaining work/risks:** budgets raised: total JavaScript from 171.5 to 174.5 KiB (174.2
+  measured, 171.4 before) and total CSS from 23 to 24.5 KiB (24.4 measured, 22.7 before). Run
+  ids follow run starts, so a long run can finish above the feed's cut and join a day already
+  shown. Ranks on pages loaded before a refresh are as of when they were loaded. Not checked in
+  Safari or Firefox.
+
+### CJS-087 — Servers page: activity-first layout and live summary
+
+- **Status:** done (on `feat/servers-recent-record-history`; browser flows not run)
+- **Owner/handoff:** Claude (Fable supervisor, card and page workers) / servers UX session
+- **Dependencies:** CJS-007, CJS-019, CJS-024
+- **Primary boundary:** `src/features/servers`, `scripts/check-performance.mjs`
+- **Outcome:**
+  - Both trackers' servers are merged and sorted busiest first in grid and list views.
+  - Grid view shows populated servers as full cards and empty ones below, under an "Empty
+    servers" heading, as tiles (`ServerCard layout="tile"`) on the same three column tracks, with
+    a 16:9 map image. With nobody playing, a one-line note replaces the populated grid.
+  - List view is one table-like panel (`layout="row"`): Server (flag, status, domain, address),
+    Map (name only, no image) and Players (count pill, then one player per line with admin level
+    and ping). Rows grow to fit their roster. Hovering or keyboard-focusing the map name floats a map
+    preview beside it; the image is only requested once the preview opens. Below 68rem each row
+    is a card with the same one-per-line roster.
+  - The toolbar shows a live summary ("4 players on 4 of 13 servers") with live, stale and paused
+    states and an absolute "Updated" clock time. Only the summary and flags sit in the polite
+    live region, so an unchanged poll announces nothing. Auto-refresh moved beside refresh; no
+    label wraps at 320px and controls are 44px tall below 48rem.
+  - Cards: the player count is a quiet pill (dark backing on map art, a tint in list rows); the
+    address is the copy button and sits on the map art under the domain, so the body is the
+    roster only (state returns to idle after two seconds); pings are coloured only when fair
+    (100 ms+) or poor (200 ms+); empty rows are muted in list view and offline servers dimmed.
+  - `ServerCard` and its styles moved to their own files; `formatUpdatedTime` removed as unused.
+- **Decisions:** the shared CSS budget rose from 23 to 24 KiB (measured 23.9, was 22.7) and the
+  shared JavaScript budget from 171.5 to 171.8 KiB (measured 171.7, was 171.4).
+  Jump4Life cards still copy the IP, because the domain resolves to a web proxy.
+- **Validation:** `npm run build`, `npm run lint` and `npm run format:check` pass; 41 servers
+  tests pass. Checked in Chrome on the Jade theme at 1440, 390 and 320px.
+- **Remaining work/risks:** `npm run test:e2e` was not run (no local Playwright browsers); the
+  servers assertions in `e2e/` were checked by reading only. Other themes, Firefox, Safari and
+  200% zoom are unchecked. On a machine whose locale is not `en-US`, `npm run verify` fails in
+  `PlayerDetailPage.test.tsx` ("charts a deep-linked map history…"): it expects "Dec 1, 2025"
+  while `formatDate` follows the system locale (`en-HK` gives "1 Dec 2025"). Same on `main`.
+
+### CJS-088 — Maps: sort by longest-standing record
+
+- **Status:** done in the frontend; the sort option is hidden until the backend sends `records`
+- **Owner/handoff:** Claude / maps discovery
+- **Primary boundary:** `src/features/maps/mapDiscovery.ts`, `MapsPage.tsx`, `MapCard.tsx`,
+  `src/lib/api` (`GameMap.records`, normalizer)
+- **Outcome:** the map list may carry each route's current rank 1 run per FPS (`records`, keyed
+  like `difficulty`; appended as the 13th positional field in v2). "Longest-standing record"
+  sorts by that run's date at the selected FPS, oldest first, routes without a record last.
+  While that sort is active a card shows how long the record has been held in place of the
+  release date, with the holder and date as its tooltip. JumpersHeaven's placeholder date reads
+  as a lower bound ("13y 1mo+", "in 2013 or earlier").
+- **Validation:** unit tests for the sort order and the description. Checked in the browser
+  against a local stand-in built from the public API (JumpersHeaven, 125 FPS only); not checked
+  against the real backend field, which is not deployed.
+
 ## Agent handoff template
 
 ```md

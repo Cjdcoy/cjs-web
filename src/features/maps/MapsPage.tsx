@@ -37,6 +37,9 @@ export function MapsPage() {
   const { data, error, loading, reload } = useAsync(loadMaps, source);
 
   const preparedMaps = useMemo(() => prepareMaps(data ?? []), [data]);
+  const hasRecords = useMemo(() => preparedMaps.some((item) => item.map.records), [preparedMaps]);
+  // Record ages are measured from when the page opened; they move in days, not seconds.
+  const [now] = useState(() => Date.now());
   const routeTypes = useMemo(() => getAvailableRouteTypes(preparedMaps), [preparedMaps]);
   const filteredMaps = useMemo(
     () => filterAndSortMaps(preparedMaps, filters),
@@ -202,6 +205,8 @@ export function MapsPage() {
             <option value="completions">Most completions</option>
             <option value="released">Newest release</option>
             <option value="difficulty">Highest difficulty</option>
+            {/* Only once the API sends each route's record date. */}
+            {hasRecords && <option value="record">Longest-standing record</option>}
             <option value="name">Map name</option>
           </Select>
         </div>
@@ -318,6 +323,7 @@ export function MapsPage() {
               item={item}
               source={source}
               fps={filters.fps}
+              recordNow={filters.sort === "record" ? now : undefined}
               favorite={favoriteIds.has(item.map.mapid)}
               onToggleFavorite={() => toggleFavorite(item.map)}
             />

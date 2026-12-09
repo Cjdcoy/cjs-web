@@ -1,4 +1,7 @@
 import type { TopRun } from "../../lib/api";
+import { parseRunDurationMs } from "../../lib/runDuration";
+
+export { formatRunDurationMs, parseRunDurationMs } from "../../lib/runDuration";
 
 export interface RunProgressPoint {
   isPersonalBest: boolean;
@@ -93,43 +96,6 @@ export function createRunProgression(runs: readonly TopRun[]): RunProgression {
       runCount: points.length,
     },
   };
-}
-
-export function parseRunDurationMs(run: TopRun): number | null {
-  const formatted = run.time_played_string?.trim();
-  if (formatted) {
-    const parts = formatted.split(":");
-    if (
-      parts.length >= 1 &&
-      parts.length <= 3 &&
-      parts.every((part) => /^\d+(?:\.\d+)?$/.test(part))
-    ) {
-      const values = parts.map(Number);
-      const seconds = values.reduce((total, value) => total * 60 + value, 0);
-      if (Number.isFinite(seconds) && seconds >= 0) return Math.round(seconds * 1_000);
-    }
-  }
-
-  return Number.isFinite(run.time_played) && run.time_played >= 0
-    ? Math.round(run.time_played * 1_000)
-    : null;
-}
-
-export function formatRunDurationMs(milliseconds: number): string {
-  if (!Number.isFinite(milliseconds) || milliseconds < 0) return "Not available";
-
-  const totalHundredths = Math.round(milliseconds / 10);
-  const hundredths = totalHundredths % 100;
-  const totalSeconds = Math.floor(totalHundredths / 100);
-  const seconds = totalSeconds % 60;
-  const totalMinutes = Math.floor(totalSeconds / 60);
-  const minutes = totalMinutes % 60;
-  const hours = Math.floor(totalMinutes / 60);
-  const suffix = `${String(seconds).padStart(2, "0")}.${String(hundredths).padStart(2, "0")}`;
-
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, "0")}:${suffix}`
-    : `${minutes}:${suffix}`;
 }
 
 function parseTimestamp(value: string | undefined): number | null {

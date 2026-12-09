@@ -17,6 +17,13 @@
   --cjs-color-information: #8fb8e8;
   --cjs-color-on-danger: #210706;
   --cjs-color-backdrop: rgb(0 0 0 / 0.68);
+  /*
+   * Chart series: three hues that stay apart in every pairing, for colour-blind readers too, on
+   * each theme's panel. Fixed order, never cycled; a fourth series is drawn neutral.
+   */
+  --cjs-color-series-1: #338ced;
+  --cjs-color-series-2: #e76624;
+  --cjs-color-series-3: #00a888;
 
   /* Colour: derived from the active theme, so a theme never restates these. */
   --cjs-color-border: color-mix(in srgb, var(--cjs-color-text) 10%, transparent);
@@ -35,6 +42,11 @@
     in srgb,
     var(--cjs-color-information) 13%,
     transparent
+  );
+  --cjs-color-series-neutral: color-mix(
+    in srgb,
+    var(--cjs-color-text-muted) 55%,
+    var(--cjs-color-panel)
   );
   --cjs-color-cod-0: #000;
   --cjs-color-cod-1: #da0120;

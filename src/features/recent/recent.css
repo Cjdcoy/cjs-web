@@ -1,104 +1,613 @@
 .cjs-recent {
-  --cjs-stack-space: var(--cjs-space-6);
-}
-
-.cjs-recent__hero {
-  max-width: var(--cjs-reading-width);
-}
-
-.cjs-recent__hero h1 {
-  margin-block: var(--cjs-space-2) var(--cjs-space-3);
-  font-size: var(--cjs-font-size-2xl);
-  line-height: var(--cjs-line-height-tight);
-}
-
-.cjs-recent__hero p {
-  margin: 0;
-  color: var(--cjs-color-text-muted);
-}
-
-.cjs-recent__eyebrow {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--cjs-space-2);
-  color: var(--cjs-color-accent-strong);
-  font-size: var(--cjs-font-size-sm);
-  font-weight: var(--cjs-font-weight-bold);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  --cjs-stack-space: var(--cjs-space-5);
+  /* The site header's height: day headings stick right below it. */
+  --cjs-recent-sticky-top: calc(var(--cjs-space-16) + var(--cjs-space-3));
+  --cjs-recent-record: var(--cjs-color-podium-gold);
+  /* The edge that marks an open group or a record. */
+  --cjs-recent-rail: inset calc(var(--cjs-border-width) * 2) 0 0;
 }
 
 .cjs-recent__toolbar,
-.cjs-recent__inline-error {
+.cjs-recent__filters,
+.cjs-recent__status,
+.cjs-recent__notice,
+.cjs-recent__day-stats {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--cjs-space-3);
+  gap: var(--cjs-space-2) var(--cjs-space-3);
 }
 
 .cjs-recent__toolbar {
-  justify-content: flex-end;
+  justify-content: space-between;
   padding-bottom: var(--cjs-space-2);
   border-bottom: var(--cjs-border-width) solid var(--cjs-color-border);
 }
 
-.cjs-recent__inline-error {
-  padding: var(--cjs-space-3);
-  border: var(--cjs-border-width) solid var(--cjs-color-border);
-  border-radius: var(--cjs-radius-md);
+.cjs-recent__status {
+  margin-inline-start: auto;
   color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-xs);
 }
 
-.cjs-recent__list {
-  display: grid;
-  gap: var(--cjs-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cjs-recent__row {
-  display: grid;
-  gap: var(--cjs-space-1);
-  padding: var(--cjs-space-3);
-  border: var(--cjs-border-width) solid var(--cjs-color-border);
-  border-radius: var(--cjs-radius-md);
-  background: var(--cjs-color-panel);
-}
-
-.cjs-recent__sentence,
-.cjs-recent__meta {
+.cjs-recent p {
   margin: 0;
 }
 
-.cjs-recent__meta {
-  display: flex;
+.cjs-recent__toggle {
+  display: inline-flex;
+  min-height: var(--cjs-control-height-sm);
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--cjs-space-2);
+  color: var(--cjs-color-text-muted);
+  cursor: pointer;
+  font-size: var(--cjs-font-size-xs);
+  font-weight: var(--cjs-font-weight-semibold);
 }
 
-.cjs-recent__when {
-  color: var(--cjs-color-text-muted);
+.cjs-recent__toggle:hover {
+  color: var(--cjs-color-text);
+}
+
+.cjs-recent__toggle:has(:checked) {
+  color: var(--cjs-color-accent-strong);
+}
+
+.cjs-recent__toggle input {
+  margin: 0;
+  accent-color: var(--cjs-color-accent);
+}
+
+.cjs-recent__notice {
+  justify-content: space-between;
+  padding: var(--cjs-space-2) var(--cjs-space-3);
+  border: var(--cjs-border-width) solid var(--cjs-color-danger);
+  border-radius: var(--cjs-radius-sm);
+  background: var(--cjs-color-danger-surface);
   font-size: var(--cjs-font-size-sm);
 }
 
-.cjs-recent__load-more {
-  display: flex;
-  justify-content: center;
+/* Day heading */
+
+.cjs-recent__day {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
-@media (min-width: 48rem) {
-  .cjs-recent__row {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: center;
-    gap: var(--cjs-space-3);
+.cjs-recent__day > * {
+  grid-column: 1 / -1;
+}
+
+.cjs-recent__day > h2,
+.cjs-recent__day-stats {
+  padding-block: var(--cjs-space-2);
+  background: var(--cjs-color-page);
+}
+
+.cjs-recent__day > h2 {
+  position: sticky;
+  z-index: var(--cjs-layer-raised);
+  inset-block-start: var(--cjs-recent-sticky-top);
+  margin: 0;
+  font-size: var(--cjs-font-size-lg);
+  line-height: var(--cjs-line-height-normal);
+}
+
+.cjs-recent__day small {
+  margin-inline-start: var(--cjs-space-1);
+  color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-sm);
+  font-weight: var(--cjs-font-weight-regular);
+}
+
+.cjs-recent__day-stats {
+  column-gap: var(--cjs-space-4);
+  color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.cjs-recent__day-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cjs-space-1);
+}
+
+.cjs-recent__day-stats b {
+  color: var(--cjs-color-text);
+  font-weight: var(--cjs-font-weight-semibold);
+}
+
+.cjs-recent__day-stats [data-tone="record"],
+.cjs-recent__day-stats [data-tone="record"] b {
+  color: var(--cjs-recent-record);
+}
+
+.cjs-recent__day-stats [data-tone="partial"] {
+  color: var(--cjs-color-accent-secondary);
+}
+
+/* Rows, shared by the table and the card form */
+
+.cjs-recent__table {
+  font-variant-numeric: tabular-nums;
+}
+
+.cjs-recent__table thead th {
+  border-block-end: 0;
+}
+
+.cjs-recent__table tbody > tr > * {
+  border-block-start: var(--cjs-border-width) solid var(--cjs-color-border);
+  border-block-end: 0;
+  color: var(--cjs-color-text-muted);
+  font-weight: var(--cjs-font-weight-regular);
+}
+
+.cjs-recent__table .cjs-recent__player,
+.cjs-recent__table .cjs-recent__map {
+  overflow-wrap: anywhere;
+}
+
+.cjs-recent__table .cjs-recent__lead .cjs-recent__time {
+  color: var(--cjs-color-text);
+  font-size: var(--cjs-font-size-md);
+  font-weight: var(--cjs-font-weight-semibold);
+}
+
+.cjs-recent__table :is(.cjs-recent__time, .cjs-recent__rank, .cjs-recent__when) {
+  white-space: nowrap;
+}
+
+.cjs-recent__route,
+.cjs-recent__rank-total {
+  font-size: var(--cjs-font-size-xs);
+}
+
+.cjs-recent__lead[data-expandable] {
+  cursor: pointer;
+}
+
+.cjs-recent__lead[data-tier="record"] {
+  background: color-mix(in srgb, var(--cjs-recent-record) 5%, transparent);
+}
+
+.cjs-recent__table .cjs-recent__child {
+  background: var(--cjs-color-panel-soft);
+}
+
+.cjs-recent__child[hidden] {
+  display: none;
+}
+
+.cjs-recent__child > * {
+  animation: cjs-recent-reveal var(--cjs-duration-standard) var(--cjs-ease-standard);
+}
+
+@keyframes cjs-recent-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--cjs-space-1) * -1));
+  }
+}
+
+.cjs-recent__table .cjs-recent__child[data-best] > * {
+  color: var(--cjs-color-text);
+}
+
+/* Disclosure */
+
+.cjs-recent__disclosure {
+  display: inline-flex;
+  min-height: calc(var(--cjs-control-height-sm) - var(--cjs-space-1));
+  align-items: center;
+  gap: var(--cjs-space-1);
+  padding-inline: var(--cjs-space-1) var(--cjs-space-2);
+  border: var(--cjs-border-width) solid var(--cjs-color-border-strong);
+  border-radius: var(--cjs-radius-pill);
+  background: var(--cjs-color-panel-strong);
+  color: var(--cjs-color-text);
+  cursor: pointer;
+  font-size: var(--cjs-font-size-xs);
+  font-weight: var(--cjs-font-weight-semibold);
+  white-space: nowrap;
+  transition:
+    color var(--cjs-duration-fast) var(--cjs-ease-standard),
+    background-color var(--cjs-duration-fast) var(--cjs-ease-standard),
+    border-color var(--cjs-duration-fast) var(--cjs-ease-standard);
+}
+
+.cjs-recent__disclosure svg {
+  flex: none;
+  transition: transform var(--cjs-duration-fast) var(--cjs-ease-standard);
+}
+
+.cjs-recent__lead:hover .cjs-recent__disclosure {
+  border-color: var(--cjs-color-accent);
+}
+
+.cjs-recent__disclosure[aria-expanded="true"] {
+  border-color: var(--cjs-color-accent);
+  background: var(--cjs-color-accent-surface);
+  color: var(--cjs-color-accent-strong);
+}
+
+.cjs-recent__disclosure[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+/* Rank */
+
+.cjs-recent__rank-chip {
+  color: var(--cjs-color-text);
+  font-weight: var(--cjs-font-weight-semibold);
+}
+
+.cjs-recent__rank-chip[title] {
+  color: var(--cjs-color-text-subtle);
+}
+
+/* A record and a top 10 are told apart by colour here and by name to assistive
+   technology; the record's row is tinted too. */
+.cjs-recent__rank-chip[data-tier="record"] {
+  color: var(--cjs-recent-record);
+}
+
+.cjs-recent__rank-chip[data-tier="top10"] {
+  color: var(--cjs-color-accent-strong);
+}
+
+/* Load more */
+
+.cjs-recent__more {
+  display: grid;
+  justify-items: center;
+  gap: var(--cjs-space-3);
+  color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-sm);
+  text-align: center;
+}
+
+.cjs-recent__more [role="alert"] {
+  color: var(--cjs-color-danger);
+}
+
+.cjs-recent__skeleton {
+  display: grid;
+  gap: var(--cjs-space-5);
+  padding: var(--cjs-space-4);
+}
+
+/* Table form */
+
+@media (min-width: 68rem) {
+  /* The heading and the day's totals share one sticky bar. */
+  .cjs-recent__day > h2 {
+    grid-column: 1;
   }
 
-  .cjs-recent__when {
+  .cjs-recent__day-stats {
+    position: sticky;
+    z-index: var(--cjs-layer-raised);
+    inset-block-start: var(--cjs-recent-sticky-top);
+    grid-column: 2;
+  }
+
+  .cjs-recent__table {
+    table-layout: fixed;
+  }
+
+  /* The fixed layout never overflows sideways, so the wrapper clips instead of
+     scrolling: a scroll container would stop the column labels sticking to the
+     page. They stick right under the day bar, whose height this adds up. */
+  .cjs-recent .cjs-data-table {
+    overflow: clip;
+  }
+
+  .cjs-recent__table thead th {
+    position: sticky;
+    z-index: var(--cjs-layer-raised);
+    inset-block-start: calc(
+      var(--cjs-recent-sticky-top) + 2 * var(--cjs-space-2) + var(--cjs-font-size-lg) *
+        var(--cjs-line-height-normal)
+    );
+    /* A collapsed border stays behind when the cell sticks; a shadow travels. */
+    border-block-end: 0;
+    background: var(--cjs-color-panel);
+    box-shadow: inset 0 calc(-1 * var(--cjs-border-width)) var(--cjs-color-border-strong);
+  }
+
+  .cjs-recent__lead > * {
+    height: var(--cjs-touch-target);
+  }
+
+  .cjs-recent__table :is(th, td) {
+    padding-inline: var(--cjs-space-2);
+  }
+
+  .cjs-recent__table :is(th, td):first-child {
+    padding-inline-start: var(--cjs-space-3);
+  }
+
+  .cjs-recent__table thead th:nth-child(1) {
+    width: 6rem;
+  }
+
+  /* Every column has a width, so the room left over on a wide screen is shared
+     out between them all instead of opening one gap after the map name. */
+  .cjs-recent__table thead th:is(:nth-child(2), :nth-child(3)) {
+    width: 13rem;
+  }
+
+  .cjs-recent__table thead th:nth-child(4) {
+    width: 4rem;
+  }
+
+  .cjs-recent__table thead th:nth-child(5) {
+    width: 6.75rem;
+  }
+
+  .cjs-recent__table thead th:nth-child(6) {
+    width: 3.75rem;
+  }
+
+  /* Rank reads from the left, right after two columns that end on the right:
+     the extra room keeps it from running into the nade count. */
+  .cjs-recent__table thead th:nth-child(7) {
+    width: 8rem;
+  }
+
+  .cjs-recent__table :is(thead th:nth-child(7), .cjs-recent__rank) {
+    padding-inline-start: var(--cjs-space-6);
+  }
+
+  .cjs-recent__table thead th:nth-child(8) {
+    width: 4rem;
+  }
+
+  .cjs-recent__table thead th:nth-child(9) {
+    width: 5rem;
+  }
+
+  .cjs-recent__table thead th:nth-child(10) {
+    width: 2.75rem;
+  }
+
+  .cjs-recent__table thead th:is(:nth-child(5), :nth-child(6), :nth-child(n + 9)),
+  .cjs-recent__table :is(.cjs-recent__time, .cjs-recent__count, .cjs-recent__when) {
     text-align: end;
+  }
+
+  /* One line per player and map name. The ring is drawn inside the link so the
+     cell's clipping cannot cut it. */
+  .cjs-recent__table .cjs-recent__lead :is(.cjs-recent__player, .cjs-recent__map) {
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .cjs-recent__table :is(.cjs-recent__player, .cjs-recent__map) .cjs-link {
+    display: inline;
+  }
+
+  .cjs-recent__table :is(.cjs-recent__player, .cjs-recent__map) .cjs-link:focus-visible {
+    outline: calc(var(--cjs-border-width) * 2) solid var(--cjs-color-accent);
+    outline-offset: calc(var(--cjs-border-width) * -2);
+    box-shadow: none;
+  }
+
+  .cjs-recent__child .cjs-recent__runs {
+    text-align: end;
+  }
+
+  .cjs-recent__group[data-open] > tr > :first-child {
+    box-shadow: var(--cjs-recent-rail) var(--cjs-color-accent);
+  }
+
+  .cjs-recent__group > .cjs-recent__lead[data-tier="record"] > :first-child {
+    box-shadow: var(--cjs-recent-rail) var(--cjs-recent-record);
+  }
+
+  .cjs-recent__unit {
+    display: none;
+  }
+
+  /* Icon only: the link keeps its accessible name. */
+  .cjs-recent__replay .cjs-link {
+    gap: 0;
+    font-size: 0;
+  }
+}
+
+/* Card form: one card per group, the lead run on top and its other runs listed inside. */
+
+@media (max-width: 67.999rem) {
+  /* The site header is shorter here. */
+  .cjs-recent {
+    --cjs-recent-sticky-top: calc(var(--cjs-space-16) + var(--cjs-space-1));
+  }
+
+  .cjs-recent__day-stats {
+    padding-block-start: 0;
+  }
+
+  .cjs-recent .cjs-data-table {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .cjs-recent__table,
+  .cjs-recent__table .cjs-recent__group,
+  .cjs-recent__table .cjs-recent__group > tr > * {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: start;
+  }
+
+  .cjs-recent__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .cjs-recent__table .cjs-recent__group {
+    margin-block-end: var(--cjs-space-2);
+    overflow: hidden;
+    border: var(--cjs-border-width) solid var(--cjs-color-border);
+    border-radius: var(--cjs-radius-md);
+    background: var(--cjs-color-panel);
+  }
+
+  .cjs-recent__table .cjs-recent__group[data-open] {
+    border-color: var(--cjs-color-accent);
+  }
+
+  .cjs-recent__table .cjs-recent__group > tr {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--cjs-space-1) var(--cjs-space-3);
+    width: auto;
+    padding: var(--cjs-space-3);
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: var(--cjs-font-size-xs);
+  }
+
+  .cjs-recent__table .cjs-recent__child[hidden] {
+    display: none;
+  }
+
+  .cjs-recent__table .cjs-recent__group > tr > *::before {
+    content: none;
+  }
+
+  /* Breaks the line between the run's headline and its details. */
+  .cjs-recent__table .cjs-recent__group > tr::after {
+    flex-basis: 100%;
+    order: 4;
+    content: "";
+  }
+
+  .cjs-recent__table :is(.cjs-recent__player, .cjs-recent__map, .cjs-recent__note) {
+    min-width: 0;
+    flex: 1 1 50%;
+    font-size: var(--cjs-font-size-sm);
+  }
+
+  .cjs-recent__table .cjs-recent__time {
+    order: 1;
+    margin-inline-start: auto;
+  }
+
+  .cjs-recent__table .cjs-recent__map {
+    order: 2;
+  }
+
+  .cjs-recent__table .cjs-recent__rank {
+    order: 3;
+    margin-inline-start: auto;
+  }
+
+  .cjs-recent__table :is(.cjs-recent__fps, .cjs-recent__source, .cjs-recent__when) {
+    order: 5;
+  }
+
+  .cjs-recent__table .cjs-recent__count {
+    order: 7;
+  }
+
+  .cjs-recent__table .cjs-recent__replay {
+    order: 8;
+  }
+
+  .cjs-recent__rank-chip {
+    min-width: 0;
+  }
+
+  /* The disclosure becomes a rail down the card's leading edge. */
+  .cjs-recent__table .cjs-recent__group > :is([data-expandable], .cjs-recent__child) {
+    padding-inline-start: calc(var(--cjs-touch-target) + var(--cjs-space-3));
+  }
+
+  .cjs-recent__table .cjs-recent__runs {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--cjs-touch-target);
+  }
+
+  .cjs-recent__table .cjs-recent__child .cjs-recent__rank,
+  .cjs-recent__table .cjs-recent__runs:empty,
+  .cjs-recent__table
+    .cjs-recent__child
+    :is(.cjs-recent__runs, .cjs-recent__fps, .cjs-recent__source) {
+    display: none;
+  }
+
+  .cjs-recent__disclosure {
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0;
+    border-width: 0 var(--cjs-border-width) 0 0;
+    border-radius: 0;
+  }
+
+  .cjs-recent__disclosure span span {
+    display: block;
+    font-weight: var(--cjs-font-weight-regular);
+  }
+
+  /* The card clips the shared focus ring, so the rail draws its own inside its edge. */
+  .cjs-recent__table .cjs-recent__disclosure:focus-visible {
+    outline: calc(var(--cjs-border-width) * 2) solid var(--cjs-color-accent-strong);
+    outline-offset: calc(var(--cjs-border-width) * -2);
+    box-shadow: none !important;
+  }
+
+  .cjs-recent__table .cjs-recent__group > .cjs-recent__lead[data-tier="record"] {
+    box-shadow: var(--cjs-recent-rail) var(--cjs-recent-record);
+  }
+
+  /* The runs behind a line read as a compact log: when, how it compared, the time. */
+  .cjs-recent__table .cjs-recent__group > .cjs-recent__child {
+    padding-block: var(--cjs-space-2);
+    border-block-start: var(--cjs-border-width) solid var(--cjs-color-border);
+  }
+
+  .cjs-recent__table .cjs-recent__child .cjs-recent__when {
+    order: -1;
+  }
+
+  /* No basis, so the note shrinks beside the two times instead of pushing one to a new line. */
+  .cjs-recent__table .cjs-recent__child .cjs-recent__note {
+    flex-basis: 0;
+  }
+}
+
+/* Too narrow for the details on one line: the lead run's counts get their own. */
+@media (max-width: 35.999rem) {
+  .cjs-recent__table .cjs-recent__group > .cjs-recent__lead::before {
+    flex-basis: 100%;
+    order: 6;
+    content: "";
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cjs-recent__child > * {
+    animation: none;
   }
 }

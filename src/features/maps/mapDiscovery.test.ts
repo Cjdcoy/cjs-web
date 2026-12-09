@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GameMap } from "../../lib/api";
 import { readQueryState, updateQuerySearch } from "../../lib/routing";
 import {
+  describeMapRecord,
   filterAndSortMaps,
   getAvailableRouteTypes,
   getMapDifficulty,
@@ -135,5 +136,52 @@ describe("map discovery state", () => {
     expect(filterAndSortMaps([prepared], { ...defaultFilters, media: "with-media" })).toHaveLength(
       1,
     );
+  });
+});
+
+describe("longest-standing record", () => {
+  const record = (time_created: string, playername = "^1Some^7one") => ({
+    "125": { time_created, player_id: 7, playername },
+  });
+  const [beta10, alpha, beta2] = maps;
+  const withRecords: GameMap[] = [
+    { ...beta10, records: record("2024-06-01T12:00:00Z") },
+    { ...alpha, records: record("2013-11-10T00:00:00+01:00") },
+    // Finished, but not at the selected FPS.
+    { ...beta2, records: { "250": { time_created: "2010-01-01T00:00:00Z", player_id: 9 } } },
+    {
+      ...beta2,
+      mapid: 4,
+      cp_id: 204,
+      mapname: "mp_gamma",
+      records: record("2020-01-01T00:00:00Z"),
+    },
+  ];
+
+  it("sorts the oldest current record first and routes without one last", () => {
+    const sorted = filterAndSortMaps(prepareMaps(withRecords), {
+      ...defaultFilters,
+      sort: "record",
+    });
+    expect(sorted.map((item) => item.map.mapname)).toEqual([
+      "mp_alpha",
+      "mp_gamma",
+      "mp_beta_10",
+      "mp_beta_2",
+    ]);
+  });
+
+  it("describes how long a record has stood and who set it", () => {
+    const now = Date.parse("2026-12-15T12:00:00Z");
+    expect(describeMapRecord(withRecords[0], "125", now)).toEqual({
+      label: "2y 6mo",
+      detail: "Set Jun 1, 2024 by Someone",
+    });
+    // The JumpersHeaven placeholder date is a lower bound, not a day.
+    expect(describeMapRecord(withRecords[1], "125", now)).toEqual({
+      label: "13y 1mo+",
+      detail: "Set in 2013 or earlier by Someone",
+    });
+    expect(describeMapRecord(withRecords[2], "125", now)).toBeNull();
   });
 });

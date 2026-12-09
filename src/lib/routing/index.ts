@@ -32,6 +32,7 @@ export {
   mapViewerPath,
   matchRoute,
   playerDetailPath,
+  playerRouteRunsPath,
   replayPath,
   routeDefinitions,
 } from "./routes";

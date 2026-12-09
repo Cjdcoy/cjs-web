@@ -1,0 +1,1106 @@
+/* Record history (CJS-085): summary tiles, the step chart and the ledger. */
+.cjs-record-history,
+.cjs-record-history__block,
+.cjs-record-chart {
+  display: grid;
+  min-width: 0;
+  gap: var(--cjs-space-4);
+}
+
+.cjs-record-history {
+  --cjs-record-dot: calc(var(--cjs-space-2) + var(--cjs-border-width) * 2);
+
+  container: record-history / inline-size;
+}
+
+.cjs-record-history [data-holder] {
+  --cjs-record-holder: var(--cjs-color-series-neutral);
+}
+
+/* A ledger row takes its holder's colour too, for the rail that joins the rows of one lead. */
+.cjs-record-history :is([data-holder="0"], tr:has([data-holder="0"])) {
+  --cjs-record-holder: var(--cjs-color-series-1);
+}
+
+.cjs-record-history :is([data-holder="1"], tr:has([data-holder="1"])) {
+  --cjs-record-holder: var(--cjs-color-series-2);
+}
+
+.cjs-record-history :is([data-holder="2"], tr:has([data-holder="2"])) {
+  --cjs-record-holder: var(--cjs-color-series-3);
+}
+
+.cjs-record-history__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--cjs-space-3);
+  margin: 0;
+}
+
+.cjs-record-history__stats > div,
+.cjs-record-history__block--panel {
+  min-width: 0;
+  padding: var(--cjs-space-3) var(--cjs-space-4);
+  border: var(--cjs-border-width) solid var(--cjs-color-border);
+  border-radius: var(--cjs-radius-md);
+  background: var(--cjs-color-panel);
+}
+
+.cjs-record-history__block--panel {
+  padding: var(--cjs-space-4);
+}
+
+.cjs-record-history__stats > [data-hero] {
+  border-color: var(--cjs-color-accent);
+  background: var(--cjs-color-accent-surface);
+}
+
+.cjs-record-history__stats dt {
+  color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-xs);
+  font-weight: var(--cjs-font-weight-medium);
+}
+
+.cjs-record-history__stats dd {
+  display: grid;
+  gap: var(--cjs-space-1);
+  margin: var(--cjs-space-1) 0 0;
+}
+
+.cjs-record-history__stats strong {
+  font-size: var(--cjs-font-size-lg);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--cjs-line-height-tight);
+}
+
+.cjs-record-history__stats [data-hero] strong {
+  color: var(--cjs-color-accent-strong);
+  font-size: var(--cjs-font-size-xl);
+}
+
+.cjs-record-history__stats dd > span {
+  color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-xs);
+}
+
+.cjs-record-history__stats dd > span > span {
+  flex-basis: 100%;
+}
+
+/* "by" and the holder wrap as two words; a name only breaks inside when it is wider than the tile. */
+.cjs-record-history__stats [data-hero] dd > span {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  column-gap: var(--cjs-space-1);
+}
+
+.cjs-record-history__stats .cjs-link {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cjs-record-history__heading,
+.cjs-record-history__ledger-heading,
+.cjs-record-history__notice,
+.cjs-record-chart__legend {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cjs-space-3);
+}
+
+.cjs-record-history__heading {
+  flex-wrap: nowrap;
+}
+
+.cjs-record-history__ledger-heading,
+.cjs-record-chart__legend {
+  justify-content: space-between;
+}
+
+.cjs-record-history__heading > span {
+  display: grid;
+  width: var(--cjs-control-height-sm);
+  height: var(--cjs-control-height-sm);
+  flex: none;
+  place-items: center;
+  border-radius: var(--cjs-radius-sm);
+  background: var(--cjs-color-accent-surface);
+  color: var(--cjs-color-accent-strong);
+}
+
+.cjs-record-history__heading h3,
+.cjs-record-history__heading p,
+.cjs-record-history__notice p,
+.cjs-record-chart__help,
+.cjs-record-chart__readout {
+  margin: 0;
+}
+
+.cjs-record-history__heading h3 {
+  font-size: var(--cjs-font-size-md);
+}
+
+.cjs-record-history__heading p,
+.cjs-record-chart__help {
+  color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-xs);
+}
+
+.cjs-record-history__notice {
+  padding: var(--cjs-space-3) var(--cjs-space-4);
+  border: var(--cjs-border-width) solid var(--cjs-color-border);
+  border-radius: var(--cjs-radius-md);
+  background: var(--cjs-color-information-surface);
+  color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-sm);
+}
+
+.cjs-record-history__notice > svg {
+  flex: none;
+  color: var(--cjs-color-information);
+}
+
+.cjs-record-history__notice p {
+  flex: 1 1 16rem;
+}
+
+.cjs-record-history__notice .cjs-button {
+  flex: none;
+}
+
+.cjs-record-history__notice .cjs-button__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cjs-space-2);
+}
+
+.cjs-record-history__more {
+  justify-self: start;
+}
+
+/* The ledger. Its first column is the chart turned on its side: one marker per record. */
+.cjs-record-history__ledger {
+  --cjs-record-pad: var(--cjs-space-3);
+
+  min-width: 0;
+  container: record-ledger / inline-size;
+}
+
+.cjs-record-history__ledger tbody tr {
+  cursor: pointer;
+}
+
+.cjs-record-history__ledger td:has(> .cjs-record-history__pick) {
+  --cjs-record-rail: calc(
+    var(--cjs-record-pad) + var(--cjs-record-dot) / 2 - var(--cjs-border-width)
+  );
+  --cjs-record-join: var(--cjs-record-holder, var(--cjs-color-series-neutral));
+
+  width: 0;
+  background:
+    linear-gradient(var(--cjs-record-join-up, transparent) 0 0) no-repeat var(--cjs-record-rail) 0 /
+      calc(var(--cjs-border-width) * 2) 50%,
+    linear-gradient(var(--cjs-record-join-down, transparent) 0 0) no-repeat var(--cjs-record-rail)
+      100% / calc(var(--cjs-border-width) * 2) 50%;
+}
+
+.cjs-record-history__ledger td:has(> [data-join-up]) {
+  --cjs-record-join-up: var(--cjs-record-join);
+}
+
+.cjs-record-history__ledger td:has(> [data-join-down]) {
+  --cjs-record-join-down: var(--cjs-record-join);
+}
+
+.cjs-record-history__pick {
+  display: inline-flex;
+  min-height: var(--cjs-control-height-sm);
+  align-items: center;
+  gap: var(--cjs-record-pick-pad, var(--cjs-space-2));
+  margin-inline-start: calc(
+    (var(--cjs-record-pick-pad, var(--cjs-space-2)) + var(--cjs-border-width)) * -1
+  );
+  padding: 0 var(--cjs-record-pick-pad, var(--cjs-space-2));
+  border: var(--cjs-border-width) solid transparent;
+  border-radius: var(--cjs-radius-sm);
+  background: transparent;
+  color: var(--cjs-color-text-muted);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.cjs-record-history__pick > i {
+  width: var(--cjs-record-dot);
+  height: var(--cjs-record-dot);
+  box-sizing: border-box;
+  flex: none;
+  border: calc(var(--cjs-border-width) * 2) solid var(--cjs-record-holder);
+  border-radius: var(--cjs-radius-pill);
+  background: var(--cjs-record-holder);
+}
+
+.cjs-record-history__pick[data-hollow] > i {
+  background: var(--cjs-color-panel);
+}
+
+.cjs-record-history__pick:hover {
+  background: var(--cjs-color-panel-hover);
+}
+
+.cjs-record-history__pick[aria-pressed="true"] {
+  border-color: var(--cjs-color-accent);
+  color: var(--cjs-color-accent-strong);
+}
+
+.cjs-record-history__ledger tbody tr:has([data-active]) {
+  background: var(--cjs-color-panel-hover);
+}
+
+.cjs-record-history__ledger tbody tr:has([aria-pressed="true"]) {
+  background: var(--cjs-color-accent-surface);
+  box-shadow: inset calc(var(--cjs-border-width) * 3) 0 0 var(--cjs-color-accent);
+}
+
+.cjs-record-history__date {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cjs-record-history__date small {
+  margin-inline-start: var(--cjs-space-2);
+}
+
+.cjs-record-history__holder {
+  display: grid;
+  min-width: 0;
+  justify-items: start;
+}
+
+.cjs-record-history__facts,
+.cjs-record-history__links {
+  display: inline-flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cjs-space-1) var(--cjs-space-2);
+}
+
+.cjs-record-history__ledger :is(.cjs-badge, .cjs-link) {
+  white-space: nowrap;
+}
+
+.cjs-record-history__ledger svg {
+  flex: none;
+}
+
+.cjs-record-history__ledger small {
+  color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-xs);
+  font-weight: var(--cjs-font-weight-regular);
+}
+
+.cjs-record-history__holder [data-longest] {
+  color: var(--cjs-color-text);
+}
+
+.cjs-record-history__holder svg {
+  display: inline;
+  margin-inline-end: var(--cjs-space-1);
+  color: var(--cjs-color-accent-strong);
+  vertical-align: -0.125em;
+}
+
+.cjs-record-history__links {
+  flex-wrap: nowrap;
+  gap: 0;
+  margin-inline-start: calc(var(--cjs-space-2) * -1);
+  white-space: nowrap;
+}
+
+.cjs-record-history__compact {
+  display: none;
+}
+
+.cjs-record-chart {
+  gap: var(--cjs-space-3);
+  container-type: inline-size;
+}
+
+.cjs-record-chart__legend ul {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: var(--cjs-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cjs-record-chart__legend li {
+  min-width: 0;
+}
+
+.cjs-record-chart__legend button {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: var(--cjs-control-height-sm);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--cjs-space-2);
+  padding: var(--cjs-space-1) var(--cjs-space-3);
+  border: var(--cjs-border-width) solid var(--cjs-color-border);
+  border-radius: var(--cjs-radius-lg);
+  background: transparent;
+  color: var(--cjs-color-text);
+  font: inherit;
+  font-size: var(--cjs-font-size-xs);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--cjs-duration-fast) var(--cjs-ease-standard);
+}
+
+.cjs-record-chart__legend button:hover {
+  background: var(--cjs-color-panel-hover);
+}
+
+.cjs-record-chart__legend button[aria-pressed="true"] {
+  border-color: var(--cjs-record-holder);
+  background: var(--cjs-color-panel-strong);
+}
+
+.cjs-record-chart__legend i,
+.cjs-record-chart__readout i {
+  width: var(--cjs-space-4);
+  height: var(--cjs-space-1);
+  flex: none;
+  border-radius: var(--cjs-radius-pill);
+  background: var(--cjs-record-holder);
+}
+
+.cjs-record-chart__legend b {
+  min-width: 0;
+  font-weight: var(--cjs-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.cjs-record-chart__legend button > span {
+  color: var(--cjs-color-text-muted);
+  white-space: nowrap;
+}
+
+.cjs-record-chart__frame {
+  --cjs-record-gutter: 3.75rem;
+  --cjs-record-plot: clamp(15rem, 44cqi, 19rem);
+  --cjs-record-strip: var(--cjs-space-3);
+
+  position: relative;
+  padding-block-start: var(--cjs-space-3);
+  padding-inline-start: var(--cjs-record-gutter);
+  color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.cjs-record-chart__frame[data-even] {
+  --cjs-record-strip: var(--cjs-space-5);
+}
+
+.cjs-record-chart__times {
+  position: absolute;
+  inset-block-start: var(--cjs-space-3);
+  inset-inline-start: 0;
+  width: calc(var(--cjs-record-gutter) - var(--cjs-space-2));
+  height: var(--cjs-record-plot);
+}
+
+.cjs-record-chart__times span,
+.cjs-record-chart__dates span,
+.cjs-record-chart__grid-line,
+.cjs-record-chart__lead-in,
+.cjs-record-chart__band,
+.cjs-record-chart__note,
+.cjs-record-chart__lead-note,
+.cjs-record-chart__marker,
+.cjs-record-chart__strip span,
+.cjs-record-chart__strip-label {
+  position: absolute;
+  white-space: nowrap;
+}
+
+.cjs-record-chart__times span {
+  inset-block-start: var(--cjs-record-y);
+  inset-inline-end: 0;
+  transform: translateY(-50%);
+}
+
+.cjs-record-chart__stage {
+  position: relative;
+  display: grid;
+  gap: var(--cjs-space-4);
+  cursor: pointer;
+}
+
+.cjs-record-chart__plot {
+  position: relative;
+  height: var(--cjs-record-plot);
+}
+
+.cjs-record-chart__grid-line {
+  inset-block-start: var(--cjs-record-y);
+  inset-inline: 0;
+  border-block-start: var(--cjs-border-width) solid var(--cjs-color-border);
+}
+
+.cjs-record-chart__lead-in {
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-inline-end: var(--cjs-border-width) dashed var(--cjs-color-border-strong);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--cjs-color-panel-soft) 0 var(--cjs-space-1),
+    transparent var(--cjs-space-1) var(--cjs-space-2)
+  );
+}
+
+.cjs-record-chart__band {
+  inset-block: 0;
+  inset-inline-start: var(--cjs-record-x);
+  width: var(--cjs-record-width);
+  min-width: var(--cjs-border-width);
+  border-inline-start: var(--cjs-border-width) solid var(--cjs-record-holder);
+  background: color-mix(in srgb, var(--cjs-record-holder) 14%, transparent);
+}
+
+.cjs-record-chart__frame[data-even] .cjs-record-chart__band {
+  border-inline-start: 0;
+}
+
+.cjs-record-chart__plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cjs-record-chart__plot path {
+  fill: none;
+  stroke: var(--cjs-record-holder);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: calc(var(--cjs-border-width) * 2);
+  vector-effect: non-scaling-stroke;
+}
+
+.cjs-record-chart__plot path[data-dashed] {
+  stroke-dasharray: var(--cjs-space-1) var(--cjs-space-1);
+  stroke-linecap: butt;
+}
+
+.cjs-record-chart__plot path,
+.cjs-record-chart__marker,
+.cjs-record-chart__strip span {
+  transition: opacity var(--cjs-duration-standard) var(--cjs-ease-standard);
+}
+
+.cjs-record-chart [data-dim] {
+  opacity: 0.2;
+}
+
+.cjs-record-chart__marker {
+  inset-block-start: var(--cjs-record-y);
+  inset-inline-start: var(--cjs-record-x);
+  display: grid;
+  width: var(--cjs-space-6);
+  height: var(--cjs-space-6);
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--cjs-radius-pill);
+  background: transparent;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.cjs-record-chart__marker::before {
+  width: var(--cjs-record-dot);
+  height: var(--cjs-record-dot);
+  box-sizing: border-box;
+  border: calc(var(--cjs-border-width) * 2) solid var(--cjs-record-holder);
+  border-radius: var(--cjs-radius-pill);
+  background: var(--cjs-record-holder);
+  box-shadow: 0 0 0 calc(var(--cjs-border-width) * 2) var(--cjs-color-panel);
+  content: "";
+  transition: transform var(--cjs-duration-fast) var(--cjs-ease-standard);
+}
+
+.cjs-record-chart__marker[data-hollow]::before {
+  background: var(--cjs-color-panel);
+}
+
+.cjs-record-chart__marker[data-current] {
+  --cjs-record-dot: calc(var(--cjs-space-3) + var(--cjs-border-width) * 2);
+}
+
+.cjs-record-chart__marker[data-current]::before {
+  box-shadow:
+    0 0 0 calc(var(--cjs-border-width) * 2) var(--cjs-color-panel),
+    0 0 0 var(--cjs-space-2) color-mix(in srgb, var(--cjs-record-holder) 32%, transparent);
+}
+
+.cjs-record-chart__marker[data-clipped]::before {
+  border-radius: 0;
+  box-shadow: none;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.cjs-record-chart__marker[data-active]::before,
+.cjs-record-chart__marker:focus-visible::before,
+.cjs-record-chart__marker[aria-pressed="true"]::before {
+  transform: scale(1.4);
+}
+
+.cjs-record-chart__marker[aria-pressed="true"]::before {
+  outline: calc(var(--cjs-border-width) * 2) solid var(--cjs-color-text);
+  outline-offset: calc(var(--cjs-border-width) * 2);
+}
+
+.cjs-record-chart[data-dense] .cjs-record-chart__marker {
+  --cjs-record-dot: var(--cjs-space-2);
+
+  width: var(--cjs-space-4);
+  height: var(--cjs-space-4);
+}
+
+.cjs-record-chart__note,
+.cjs-record-chart__lead-note {
+  inset-inline-start: var(--cjs-record-x);
+  line-height: var(--cjs-line-height-tight);
+  pointer-events: none;
+}
+
+.cjs-record-chart__note {
+  inset-block-start: var(--cjs-record-y);
+  text-shadow:
+    0 0 var(--cjs-space-1) var(--cjs-color-panel),
+    0 0 var(--cjs-space-1) var(--cjs-color-panel),
+    0 0 var(--cjs-space-1) var(--cjs-color-panel);
+}
+
+/* A step's time sits in the corner its drop and its level make, which is always free. */
+.cjs-record-chart__note[data-kind="step"] {
+  display: none;
+  transform: translate(var(--cjs-space-2), calc(-100% - var(--cjs-space-1)));
+}
+
+.cjs-record-chart__note[data-kind="drop"] {
+  color: var(--cjs-color-text);
+  font-weight: var(--cjs-font-weight-semibold);
+  transform: translate(var(--cjs-space-2), -50%);
+}
+
+.cjs-record-chart__note[data-kind="drop"][data-side="start"] {
+  transform: translate(calc(-100% - var(--cjs-space-2)), -50%);
+}
+
+.cjs-record-chart__note[data-kind="reign"] {
+  transform: translate(-50%, var(--cjs-space-2));
+}
+
+/* Below the current record's halo, so the label never covers the marker it names. */
+.cjs-record-chart__note[data-kind="current"] {
+  inset-inline: auto 0;
+  transform: translateY(var(--cjs-space-4));
+}
+
+.cjs-record-chart__note strong {
+  color: var(--cjs-color-text);
+}
+
+/* The longest lead is named in the gap above the strip, over the stretch it covers. */
+.cjs-record-chart__lead-note {
+  inset-block-end: calc(var(--cjs-record-strip) + var(--cjs-border-width) * 2);
+  display: flex;
+  width: var(--cjs-record-width);
+  justify-content: center;
+}
+
+/* A lead that runs to today keeps its label inside the plot. */
+.cjs-record-chart__lead-note[data-current] {
+  justify-content: flex-end;
+}
+
+.cjs-record-chart__lead-note > span,
+.cjs-record-chart__strip span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cjs-space-1);
+}
+
+.cjs-record-chart__lead-note svg {
+  color: var(--cjs-record-holder);
+}
+
+/* The help text and the readout of the record under the pointer share one cell. The help text
+   keeps its room while hidden, so the plot below stays where it is. */
+.cjs-record-chart__info {
+  /* Lines kept for the readout, so a record with more to say does not push the plot down. */
+  --cjs-record-info-lines: 2;
+
+  display: grid;
+  min-height: calc(
+    var(--cjs-record-info-lines) * var(--cjs-font-size-xs) * var(--cjs-line-height-normal)
+  );
+  align-items: start;
+}
+
+.cjs-record-chart__info > * {
+  grid-area: 1 / 1;
+}
+
+.cjs-record-chart__help[data-covered] {
+  visibility: hidden;
+}
+
+/* Running text, not a row of boxes: it wraps like the help text it replaces and takes about
+   as many lines. */
+.cjs-record-chart__readout {
+  color: var(--cjs-color-text-muted);
+  font-size: var(--cjs-font-size-xs);
+}
+
+.cjs-record-chart__readout > * {
+  margin-inline-end: var(--cjs-space-3);
+}
+
+/* With room, each fact moves to the next line whole instead of breaking mid-phrase. A phone
+   keeps plain running text: whole facts would cost it a line. */
+@media (min-width: 48.001rem) {
+  .cjs-record-chart__readout > span {
+    display: inline-block;
+    max-width: 100%;
+  }
+}
+
+/* Larger than the text around it without making its line taller. */
+.cjs-record-chart__readout strong {
+  color: var(--cjs-color-text);
+  font-size: var(--cjs-font-size-md);
+  line-height: 0;
+}
+
+.cjs-record-chart__readout span[data-holder] {
+  color: var(--cjs-color-text);
+  font-weight: var(--cjs-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.cjs-record-chart__readout i {
+  display: inline-block;
+  margin-inline-end: var(--cjs-space-2);
+  vertical-align: middle;
+}
+
+/* By date the strip is who led: one bar per unbroken lead, cut where the record changed hands. */
+.cjs-record-chart__strip {
+  position: relative;
+  height: var(--cjs-record-strip);
+  overflow: hidden;
+  border-radius: var(--cjs-radius-pill);
+  background: var(--cjs-color-panel-soft);
+}
+
+.cjs-record-chart__strip span {
+  inset-block: 0;
+  inset-inline-start: var(--cjs-record-x);
+  width: var(--cjs-record-width);
+  background: var(--cjs-record-holder);
+}
+
+.cjs-record-chart__strip span[data-lead-end] {
+  box-shadow: inset calc(var(--cjs-border-width) * -2) 0 0 var(--cjs-color-panel);
+}
+
+.cjs-record-chart__strip span[data-dashed] {
+  opacity: 0.5;
+}
+
+.cjs-record-chart__strip span[data-active] {
+  filter: brightness(1.3);
+}
+
+/* By record it is how long each run stood, one cell per record, joined into one pill per lead. */
+.cjs-record-chart__frame[data-even] .cjs-record-chart__strip {
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+}
+
+.cjs-record-chart__frame[data-even] .cjs-record-chart__strip span {
+  background: color-mix(in srgb, var(--cjs-record-holder) 24%, transparent);
+  box-shadow: inset calc(var(--cjs-border-width) * -1) 0 0 var(--cjs-color-panel);
+}
+
+.cjs-record-chart__frame[data-even] .cjs-record-chart__strip span[data-lead-start] {
+  border-start-start-radius: var(--cjs-radius-sm);
+  border-end-start-radius: var(--cjs-radius-sm);
+}
+
+.cjs-record-chart__frame[data-even] .cjs-record-chart__strip span[data-lead-end] {
+  width: calc(var(--cjs-record-width) - var(--cjs-border-width) * 3);
+  border-start-end-radius: var(--cjs-radius-sm);
+  border-end-end-radius: var(--cjs-radius-sm);
+  box-shadow: none;
+}
+
+.cjs-record-chart__frame[data-even] .cjs-record-chart__strip span[data-longest] {
+  background: color-mix(in srgb, var(--cjs-record-holder) 48%, transparent);
+  color: var(--cjs-color-text);
+}
+
+.cjs-record-chart__strip b {
+  display: none;
+  font-weight: var(--cjs-font-weight-regular);
+}
+
+.cjs-record-chart__strip [data-longest] b {
+  font-weight: var(--cjs-font-weight-bold);
+}
+
+.cjs-record-chart__strip-label {
+  inset-block-end: 0;
+  inset-inline-end: calc(100% + var(--cjs-space-2));
+  line-height: var(--cjs-record-strip);
+}
+
+.cjs-record-chart__dates {
+  position: relative;
+  height: var(--cjs-space-5);
+  margin-block-start: var(--cjs-space-2);
+}
+
+.cjs-record-chart__dates [data-tick] {
+  inset-inline-start: var(--cjs-record-x);
+  transform: translateX(-50%);
+}
+
+.cjs-record-chart__dates [data-edge="end"] {
+  inset-inline-end: 0;
+}
+
+/* By record a date is a bracket under the records set on it, with the date below. */
+.cjs-record-chart__dates [data-group] {
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--cjs-record-x) + var(--cjs-border-width));
+  width: calc(var(--cjs-record-width) - var(--cjs-border-width) * 3);
+  height: var(--cjs-space-1);
+  box-sizing: border-box;
+  border: var(--cjs-border-width) solid var(--cjs-color-border-strong);
+  border-block-start: 0;
+}
+
+.cjs-record-chart__dates [data-group] > span {
+  inset-block-start: calc(100% + var(--cjs-space-1));
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+}
+
+.cjs-record-chart__dates [data-align="start"] > span {
+  inset-inline-start: 0;
+  transform: none;
+}
+
+.cjs-record-chart__dates [data-align="end"] > span {
+  inset-inline: auto 0;
+  transform: none;
+}
+
+/*
+ * By-record labels need a column wide enough to hold them: the strip's durations fit first, then
+ * the step times. `data-steps` is the column count the chart has at most.
+ */
+.cjs-record-chart[data-steps="5"] .cjs-record-chart__strip b {
+  display: inline;
+}
+
+@container (min-width: 18rem) {
+  .cjs-record-chart[data-steps="9"] .cjs-record-chart__strip b {
+    display: inline;
+  }
+}
+
+@container (min-width: 25rem) {
+  .cjs-record-chart[data-steps="14"] .cjs-record-chart__strip b,
+  .cjs-record-chart[data-steps="5"] .cjs-record-chart__note[data-kind="step"] {
+    display: block;
+  }
+}
+
+@container (min-width: 42rem) {
+  .cjs-record-chart[data-steps="24"] .cjs-record-chart__strip b,
+  .cjs-record-chart[data-steps="9"] .cjs-record-chart__note[data-kind="step"] {
+    display: block;
+  }
+}
+
+@container (min-width: 62rem) {
+  .cjs-record-chart[data-steps="14"] .cjs-record-chart__note[data-kind="step"] {
+    display: block;
+  }
+}
+
+@container (max-width: 34rem) {
+  .cjs-record-chart__note:is([data-kind="drop"], [data-kind="reign"]),
+  .cjs-record-chart__lead-note,
+  .cjs-record-chart__dates [data-crowded],
+  .cjs-record-chart__dates [data-fit="1"] > span {
+    display: none;
+  }
+}
+
+@container (max-width: 56rem) {
+  .cjs-record-chart__dates [data-fit="2"] > span {
+    display: none;
+  }
+}
+
+@container (max-width: 19rem) {
+  .cjs-record-chart__dates [data-tick] {
+    display: none;
+  }
+}
+
+/*
+ * Too narrow for four tiles in a row: the current record takes the full width, so its holder's
+ * name fits on one line, and the other three share the next row.
+ */
+@container record-history (max-width: 51rem) {
+  .cjs-record-history__stats {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .cjs-record-history__stats > div {
+    flex: 1 1 6.5rem;
+  }
+
+  .cjs-record-history__stats > [data-hero] {
+    flex-basis: 100%;
+  }
+
+  .cjs-record-history__stats [data-hero] dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--cjs-space-3);
+  }
+}
+
+/* A phone's readout wraps to more lines; a very narrow one to one more still. */
+@media (max-width: 48rem) {
+  .cjs-record-chart__info {
+    --cjs-record-info-lines: 4;
+  }
+}
+
+@media (max-width: 22rem) {
+  .cjs-record-chart__info {
+    --cjs-record-info-lines: 6;
+  }
+}
+
+@media (max-width: 48rem) {
+  .cjs-record-history__block--panel {
+    padding: var(--cjs-space-3);
+  }
+
+  .cjs-record-history__stats {
+    gap: var(--cjs-space-2);
+  }
+
+  .cjs-record-history__stats > div {
+    padding: var(--cjs-space-2) var(--cjs-space-3);
+  }
+
+  .cjs-record-history__stats :not([data-hero]) > dd > strong {
+    font-size: var(--cjs-font-size-md);
+  }
+}
+
+/*
+ * A column narrower than the table, on a tablet or beside the map videos: tighter cells, the time
+ * of day under its date and icon-only links, before the table has to scroll sideways.
+ */
+@container record-ledger (max-width: 56rem) {
+  .cjs-record-history__ledger .cjs-table {
+    --cjs-record-pad: var(--cjs-space-2);
+    --cjs-record-pick-pad: var(--cjs-space-1);
+  }
+
+  .cjs-record-history__ledger .cjs-table :is(th, td) {
+    padding-inline: var(--cjs-record-pad);
+  }
+
+  .cjs-record-history__date small {
+    display: block;
+    margin-inline-start: 0;
+  }
+
+  /* Icon-only links: the shared replay link's label is a bare text node, so it is sized away. */
+  .cjs-record-history__links .cjs-link {
+    min-width: var(--cjs-control-height-sm);
+    min-height: var(--cjs-control-height-sm);
+    justify-content: center;
+    gap: 0;
+    padding: 0;
+    font-size: 0;
+  }
+
+  .cjs-record-history__links .cjs-link > span {
+    display: none;
+  }
+}
+
+/* The shared table turns into cards just under 48rem; the ledger follows it exactly. */
+@media (max-width: 47.999rem) {
+  /*
+   * Two lines a record instead of a card: the holder and the time, then the date, what changed
+   * and how long it stood. The markers run down a rail on the left.
+   */
+  .cjs-record-history__ledger .cjs-table {
+    --cjs-record-pad: var(--cjs-space-3);
+    --cjs-record-pick-pad: var(--cjs-space-2);
+  }
+
+  .cjs-record-history__ledger .cjs-table tbody {
+    gap: 0;
+    overflow: hidden;
+    border: var(--cjs-border-width) solid var(--cjs-color-border);
+    border-radius: var(--cjs-radius-md);
+    background: var(--cjs-color-panel);
+  }
+
+  .cjs-record-history__ledger .cjs-table tbody tr {
+    --cjs-record-rail-width: var(--cjs-space-8);
+
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--cjs-space-2);
+    padding: var(--cjs-space-2) var(--cjs-space-3);
+    padding-inline-start: var(--cjs-record-rail-width);
+    overflow: visible;
+    border: 0;
+    border-block-end: var(--cjs-border-width) solid var(--cjs-color-border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .cjs-record-history__ledger .cjs-table tbody tr:last-child {
+    border-block-end: 0;
+  }
+
+  .cjs-record-history__ledger tbody tr:has([aria-pressed="true"]) {
+    box-shadow: inset calc(var(--cjs-border-width) * 3) 0 0 var(--cjs-color-accent);
+  }
+
+  /* Breaks the row after the holder and the time. */
+  .cjs-record-history__ledger .cjs-table tbody tr::before {
+    order: 2;
+    flex-basis: 100%;
+    content: "";
+  }
+
+  .cjs-record-history__ledger .cjs-table td {
+    display: block;
+    width: auto;
+    order: 3;
+    flex: none;
+    padding: 0;
+    border: 0;
+    color: var(--cjs-color-text-muted);
+    font-size: var(--cjs-font-size-xs);
+    font-weight: var(--cjs-font-weight-regular);
+    text-align: start;
+  }
+
+  /* The rail has room for the marker only; the number stays in the button's name. */
+  .cjs-record-history__pick {
+    gap: 0;
+    font-size: 0;
+  }
+
+  .cjs-record-history__facts {
+    column-gap: var(--cjs-space-1);
+  }
+
+  .cjs-record-history__ledger .cjs-table td::before {
+    content: none;
+  }
+
+  .cjs-record-history__ledger .cjs-table td[data-label="Record"] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    width: var(--cjs-record-rail-width);
+    align-items: center;
+    padding-inline-start: var(--cjs-space-3);
+  }
+
+  .cjs-record-history__ledger .cjs-table td:is([data-label="Holder"], [data-label="Time"]) {
+    order: 1;
+    color: var(--cjs-color-text);
+    font-size: var(--cjs-font-size-sm);
+    font-weight: var(--cjs-font-weight-semibold);
+  }
+
+  .cjs-record-history__ledger .cjs-table td[data-label="Holder"] {
+    min-width: 0;
+    flex: 1 1 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* A name wider than the row is cut short rather than broken mid-word or run under the time. */
+  .cjs-record-history__holder > :first-child {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cjs-record-history__ledger .cjs-table td[data-label="Time"] {
+    font-size: var(--cjs-font-size-md);
+  }
+
+  .cjs-record-history__ledger .cjs-table td:is([data-label="Date"], [data-label="Change"]) {
+    color: var(--cjs-color-text);
+  }
+
+  .cjs-record-history__ledger .cjs-table td[data-label="Runs"] {
+    margin-inline-start: auto;
+  }
+
+  /* "So far" already says which record is the current one, and the detail is on the chart. */
+  .cjs-record-history__ledger:not([data-nades]) td[data-label="Nades"],
+  .cjs-record-history__ledger .cjs-badge[data-tone="success"],
+  .cjs-record-history__facts[data-reason="time"] small {
+    display: none;
+  }
+
+  .cjs-record-history__compact,
+  .cjs-record-history__date small {
+    display: inline;
+  }
+
+  .cjs-record-history__date small {
+    margin-inline-start: var(--cjs-space-2);
+  }
+}

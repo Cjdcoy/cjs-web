@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type Fps, type MapPlayerPlaytime, type Source, type TopRun } from "../../lib/api";
+import {
+  api,
+  ApiError,
+  type Fps,
+  type MapPlayerPlaytime,
+  type Source,
+  type TopRun,
+} from "../../lib/api";
 import {
   MAP_PROFILE_FPS_VALUES,
   mergePlaytime,
@@ -83,6 +90,102 @@ export function useMapTopRuns(options: {
   );
 
   return useKeyedRequest(key, loader);
+}
+
+type RecordHistoryResponse =
+  { state: "ready"; runs: TopRun[]; fetchedAt: number } | { state: "unavailable" | "syncing" };
+
+export interface RecordHistoryRequest {
+  /** `unavailable`: the API has no such route (404). `syncing`: its run history is not ready (503). */
+  status: "idle" | "loading" | "unavailable" | "syncing" | "error" | "success";
+  /** Oldest first; null unless `status` is `success`. */
+  runs: TopRun[] | null;
+  /** When the records were fetched: the "today" their current record stands until. */
+  fetchedAt: number;
+  error: string | null;
+  reload: () => void;
+  /** Whether the API has this route at all; null until it has answered once this visit. */
+  routeExists: boolean | null;
+}
+
+/**
+ * The last answer about the route's existence, kept for the visit: it is one deployment-wide
+ * fact, so the next map page knows it without waiting for its own request.
+ */
+let knownRouteExists: boolean | null = null;
+
+/**
+ * Loads every record a route has had at one FPS; pass `checkpointId: null` to load nothing. A
+ * 404 or 503 is an answer, not a failure: the route is not deployed yet, or is still syncing.
+ */
+export function useMapRecordHistory(options: {
+  checkpointId: number | null;
+  fps: Fps;
+  source: Source;
+}): RecordHistoryRequest {
+  const key =
+    options.checkpointId === null
+      ? null
+      : `history:${options.source}:${options.checkpointId}:${options.fps}`;
+  const loader = useCallback(
+    async (signal: AbortSignal): Promise<RecordHistoryResponse> => {
+      if (options.checkpointId === null) return { state: "unavailable" };
+      try {
+        const runs = await api.mapTopHistory({
+          source: options.source,
+          checkpointId: options.checkpointId,
+          fps: options.fps,
+          signal,
+        });
+        return { state: "ready", runs, fetchedAt: Date.now() };
+      } catch (reason) {
+        if (reason instanceof ApiError && reason.status === 404) return { state: "unavailable" };
+        if (reason instanceof ApiError && reason.status === 503) return { state: "syncing" };
+        throw reason;
+      }
+    },
+    [options.checkpointId, options.fps, options.source],
+  );
+  const request = useKeyedRequest(key, loader);
+  const [routeExists, setRouteExists] = useState<boolean | null>(knownRouteExists);
+  const answer = request.data?.state;
+
+  useEffect(() => {
+    if (!answer) return;
+    knownRouteExists = answer !== "unavailable";
+    setRouteExists(knownRouteExists);
+  }, [answer]);
+
+  const ready = request.data?.state === "ready" ? request.data : null;
+  return {
+    error: request.error,
+    fetchedAt: ready?.fetchedAt ?? 0,
+    reload: request.reload,
+    routeExists,
+    runs: ready?.runs ?? null,
+    status:
+      request.status !== "success"
+        ? request.status
+        : answer === "unavailable" || answer === "syncing"
+          ? answer
+          : "success",
+  };
+}
+
+/**
+ * Whether the page offers the record history view. It is offered at once, without waiting for
+ * the request, so the view switch does not grow a button a moment after the page appears. The
+ * route is not deployed everywhere yet: where the API has said it has none, the view is not
+ * offered, and that answer holds for the rest of the visit.
+ */
+export function offersRecordHistory(
+  requested: boolean,
+  request: Pick<RecordHistoryRequest, "routeExists" | "runs" | "status">,
+): boolean {
+  if (request.status === "unavailable") return false;
+  if (requested) return true;
+  if (request.routeExists === false || request.status === "idle") return false;
+  return !(request.status === "success" && (request.runs?.length ?? 0) === 0);
 }
 
 /**

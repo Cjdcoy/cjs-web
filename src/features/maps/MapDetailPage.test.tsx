@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppRouter } from "../../app/AppRouter";
 import {
   api,
+  ApiError,
   type GameMap,
   type ReplayWatchAggregate,
   type ReplayWatchRankingEntry,
@@ -97,6 +98,15 @@ describe("MapDetailPage", () => {
     vi.stubGlobal("localStorage", localStorageMock);
     vi.spyOn(api, "replayWatchAggregate").mockResolvedValue(replayAggregate);
     vi.spyOn(api, "replayWatchRankings").mockResolvedValue([replayRanking]);
+    // Production's answer until the record history route ships: the view stays hidden.
+    vi.spyOn(api, "mapTopHistory").mockRejectedValue(
+      new ApiError({
+        kind: "http",
+        message: "API request failed (404) for /api/v1/map/top-history",
+        path: "/api/v1/map/top-history",
+        status: 404,
+      }),
+    );
     localStorage.clear();
     window.history.replaceState(null, "", "/maps/1");
   });

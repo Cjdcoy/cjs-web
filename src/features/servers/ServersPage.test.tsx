@@ -45,6 +45,28 @@ function loadJ4l(payload: unknown = serverPayload) {
   return vi.fn<ServerLoader>(async (source) => (source === "j4l" ? payload : emptyServerPayload));
 }
 
+/** Each tracker reports one populated and one empty server; JumpersHeaven's is the busiest. */
+function loadBothSources() {
+  return vi.fn<ServerLoader>(async (source) => ({
+    servers:
+      source === "j4l"
+        ? [
+            { domain: "empty.jump4life.invalid", map: "mp_a", player_count: 0, online: true },
+            { domain: "quiet.jump4life.invalid", map: "mp_b", player_count: 1, online: true },
+          ]
+        : [
+            { domain: "empty.jumpersheaven.invalid", map: "mp_c", player_count: 0, online: true },
+            { domain: "busy.jumpersheaven.invalid", map: "mp_d", player_count: 3, online: true },
+          ],
+  }));
+}
+
+function headingNames(container: HTMLElement) {
+  return within(container)
+    .getAllByRole("heading", { level: 2 })
+    .map((heading) => heading.textContent);
+}
+
 describe("ServersPage", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/");
@@ -113,7 +135,7 @@ describe("ServersPage", () => {
     expect(clipboardSpy).toHaveBeenCalledWith("cod2.example.invalid:28960");
     expect(addressControls[0]).toHaveAccessibleName("cod2.example.invalid:28960 copied");
     expect(addressControls[0]).toHaveAttribute("title", "Copied");
-    expect(addressControls[0]).toHaveTextContent("");
+    expect(addressControls[0]).toHaveTextContent("cod2.example.invalid:28960");
     expect(screen.queryByText("Mode", { selector: "dt" })).not.toBeInTheDocument();
 
     const mapImage = container.querySelector<HTMLImageElement>(".server-card__visual-image");
@@ -147,8 +169,9 @@ describe("ServersPage", () => {
     });
     renderPage({ loadServers: loader });
 
-    expect(await screen.findByRole("heading", { name: "partial.example.invalid" })).toBeVisible();
-    expect(screen.getByText("Server empty")).toBeVisible();
+    const partial = await screen.findByRole("heading", { name: "partial.example.invalid" });
+    // No roster and no count: it is listed with the empty servers.
+    expect(screen.getByRole("region", { name: "Empty servers 1" })).toContainElement(partial);
     expect(screen.getByText("One incomplete server entry could not be shown.")).toBeVisible();
     expect(screen.queryByText("Classic Jump")).not.toBeInTheDocument();
   });
@@ -173,8 +196,12 @@ describe("ServersPage", () => {
     expect(screen.queryByRole("heading", { name: "cod2.example.invalid" })).not.toBeInTheDocument();
 
     j4lDeferred.resolve(serverPayload);
-    jhDeferred.resolve(emptyServerPayload);
     expect(await screen.findByRole("heading", { name: "cod2.example.invalid" })).toBeVisible();
+    // One tracker alone would undercount, so the summary waits for the other.
+    expect(screen.getByText("Loading live server data.")).toBeVisible();
+
+    jhDeferred.resolve(emptyServerPayload);
+    expect(await screen.findByText("1 player on 1 of 2 servers")).toBeVisible();
   });
 
   it("aborts its pending request when the view unmounts", async () => {
@@ -411,6 +438,137 @@ describe("ServersPage", () => {
     expect(screen.getByRole("radio", { name: "COD4" })).not.toBeChecked();
   });
 
+  it("orders servers by activity across both sources and groups the empty ones", async () => {
+    renderPage({ loadServers: loadBothSources() });
+
+    const results = await screen.findByLabelText("4 matching live servers");
+    const emptyGroup = within(results).getByRole("region", { name: "Empty servers 2" });
+    expect(headingNames(emptyGroup)).toEqual([
+      "Empty servers 2",
+      "empty.jump4life.invalid",
+      "empty.jumpersheaven.invalid",
+    ]);
+    // The busiest server leads whichever tracker reported it; ties keep Jump4Life first.
+    expect(headingNames(results).slice(0, 2)).toEqual([
+      "busy.jumpersheaven.invalid",
+      "quiet.jump4life.invalid",
+    ]);
+    expect(emptyGroup.querySelector(".servers-grid")).toHaveAttribute("data-density", "compact");
+    expect(
+      screen.getByRole("heading", { name: "busy.jumpersheaven.invalid" }).closest(".servers-grid"),
+    ).toHaveAttribute("data-view", "grid");
+    expect(screen.getByText("4 players on 2 of 4 servers")).toBeVisible();
+  });
+
+  it("keeps one activity-ordered list in list view and hides the empty group when filtered", async () => {
+    window.history.replaceState(null, "", "/?view=list");
+    const user = userEvent.setup();
+    renderPage({ loadServers: loadBothSources() });
+
+    const results = await screen.findByLabelText("4 matching live servers");
+    expect(headingNames(results)).toEqual([
+      "busy.jumpersheaven.invalid",
+      "quiet.jump4life.invalid",
+      "empty.jump4life.invalid",
+      "empty.jumpersheaven.invalid",
+    ]);
+    expect(results.querySelectorAll(".servers-grid")).toHaveLength(1);
+    expect(results.querySelectorAll('.server-card[data-layout="row"]')).toHaveLength(4);
+    // The column labels are for the eye: every row already names its own parts.
+    const columnLabels = results.querySelector(".servers-list-head");
+    expect(columnLabels).toHaveTextContent("ServerMapPlayers");
+    expect(columnLabels).toHaveAttribute("aria-hidden", "true");
+
+    await user.click(screen.getByRole("radio", { name: "Grid view" }));
+    await user.click(screen.getByRole("checkbox", { name: "Populated only" }));
+    expect(headingNames(screen.getByLabelText("2 matching live servers"))).toEqual([
+      "busy.jumpersheaven.invalid",
+      "quiet.jump4life.invalid",
+    ]);
+    // The summary describes the game, not the filtered view.
+    expect(screen.getByText("4 players on 2 of 4 servers")).toBeVisible();
+  });
+
+  it("notes that nobody is playing and still lists the empty servers", async () => {
+    const user = userEvent.setup();
+    renderPage({
+      loadServers: loadJ4l({
+        servers: [
+          { domain: "idle.example.invalid", map: "mp_idle", player_count: 0, online: true },
+        ],
+      }),
+    });
+
+    expect(await screen.findByText("Nobody is playing right now.")).toBeVisible();
+    expect(screen.getByText("No players on 1 server")).toBeVisible();
+    expect(
+      within(screen.getByRole("region", { name: "Empty servers 1" })).getByRole("heading", {
+        name: "idle.example.invalid",
+      }),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("checkbox", { name: "Populated only" }));
+    expect(screen.getByRole("heading", { name: "No populated COD2 servers" })).toBeVisible();
+    expect(screen.queryByText("Nobody is playing right now.")).not.toBeInTheDocument();
+  });
+
+  it("shows when data was updated, and flags paused and stale data without a relative time", async () => {
+    vi.useFakeTimers();
+    const loadedAt = new Date(2026, 0, 2, 14, 32, 10);
+    vi.setSystemTime(loadedAt);
+    const { container } = renderPage({ loadServers: loadJ4l() });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const status = container.querySelector(".servers-status");
+    const updated = `Updated ${new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(loadedAt)}`;
+    expect(status).toHaveAttribute("data-state", "live");
+    expect(within(status as HTMLElement).getByRole("status")).toHaveTextContent(
+      /^1 player on 1 of 2 servers$/,
+    );
+    expect(status?.querySelector("time")).toHaveTextContent(updated);
+    expect(status?.querySelector("time")).toHaveAttribute("datetime", loadedAt.toISOString());
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Auto-refresh" }));
+    expect(status).toHaveAttribute("data-state", "paused");
+    expect(screen.getByText("Auto-refresh paused")).toBeVisible();
+
+    act(() => vi.advanceTimersByTime(5 * 60_000));
+    expect(status).toHaveAttribute("data-state", "warning");
+    expect(screen.getByText("Data may be stale")).toBeVisible();
+    expect(screen.getByText("Auto-refresh paused")).toBeVisible();
+    // Minutes later the time still names the moment of the last update.
+    expect(status?.querySelector("time")).toHaveTextContent(updated);
+  });
+
+  it("leaves the status region untouched by a poll that changes nothing", async () => {
+    vi.useFakeTimers();
+    const loader = loadJ4l();
+    renderPage({ loadServers: loader, pollIntervalMs: 1_000 });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const liveRegion = screen.getByText("1 player on 1 of 2 servers").closest('[role="status"]');
+    const mutations: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => mutations.push(...records));
+    observer.observe(liveRegion as Element, {
+      attributes: true,
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+
+    await act(async () => {
+      vi.advanceTimersByTime(1_000);
+      await Promise.resolve();
+    });
+    expect(loader).toHaveBeenCalledTimes(4);
+    expect([...mutations, ...observer.takeRecords()]).toEqual([]);
+    observer.disconnect();
+  });
+
   it("loads both sources, renders Jump4Life first, and keeps map links source-correct", async () => {
     const loader = vi.fn<ServerLoader>(async (source) => ({
       servers: [
@@ -442,12 +600,11 @@ describe("ServersPage", () => {
       "/maps/202?source=jh&lookup=cpid",
     );
     // One merged list with no per-source sections, Jump4Life first.
-    const grid = screen.getByLabelText("2 matching live servers");
-    expect(
-      within(grid)
-        .getAllByRole("heading", { level: 2 })
-        .map((heading) => heading.textContent),
-    ).toEqual(["fr.jump4life.org", "hk.jumpersheaven.com"]);
+    expect(headingNames(screen.getByLabelText("2 matching live servers"))).toEqual([
+      "Empty servers 2",
+      "fr.jump4life.org",
+      "hk.jumpersheaven.com",
+    ]);
     expect(
       screen.queryByRole("heading", { name: /Jump4Life|JumpersHeaven/ }),
     ).not.toBeInTheDocument();

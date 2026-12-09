@@ -30,6 +30,15 @@ human-readable validation message through `error`; the primitive sets
 Do not encode error, success, selection, or rank through color alone—pair color
 with copy, an icon, `aria-current`, `aria-checked`, or another semantic state.
 
+## Chart series
+
+Charts that tell series apart by colour use `--cjs-color-series-1` to
+`--cjs-color-series-3` in that fixed order, and `--cjs-color-series-neutral` for
+every further series. The three hues were checked to stay apart in every pairing
+on each theme's panel, for colour-blind readers too; no fourth hue passes that
+check, so do not add one. Colour is never the only carrier: pair it with a
+legend, a label, or a table of the same data.
+
 ## Motion and async states
 
 Only tokenized, short transitions and the shared skeleton animation are used.

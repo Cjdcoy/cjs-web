@@ -99,6 +99,19 @@ export function playerDetailPath(playerId: number | string, source?: string): st
   return buildDetailPath(appPaths.players, playerId, { source });
 }
 
+/** A player's run analytics for one route: every finish they recorded on it at one FPS. */
+export function playerRouteRunsPath(
+  playerId: number | string,
+  options: { checkpointId: number | string; fps: string; source?: string },
+): string {
+  const search = new URLSearchParams();
+  if (options.source) search.set("source", options.source);
+  search.set("view", "progress");
+  search.set("fps", options.fps);
+  search.set("map", String(options.checkpointId));
+  return appendLocation(`${appPaths.players}/${encodeURIComponent(String(playerId))}`, search, "");
+}
+
 export function getLegacyRedirect(location: RouteLocation): string | null {
   if (location.pathname !== "/map" && location.pathname !== "/player") return null;
 
