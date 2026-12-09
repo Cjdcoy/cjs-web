@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   filterServers,
-  formatUpdatedTime,
   InvalidServerDashboardError,
   normalizeServerDashboard,
+  pingQuality,
+  sortServersByActivity,
 } from "./serverModel";
 
 describe("server dashboard normalizer", () => {
@@ -104,13 +105,34 @@ describe("server dashboard normalizer", () => {
   });
 });
 
-describe("server update time", () => {
-  it.each([
-    [1_000, 1_000, "just now"],
-    [1_000, 31_000, "30 seconds ago"],
-    [1_000, 61_000, "1 minute ago"],
-    [1_000, 121_000, "2 minutes ago"],
-  ])("formats %s to %s as %s", (timestamp, now, expected) => {
-    expect(formatUpdatedTime(timestamp, now)).toBe(expected);
+describe("server activity ordering", () => {
+  it("puts the busiest servers first and keeps the feed order between ties", () => {
+    const servers = [
+      { id: "empty-a", playerCount: 0 },
+      { id: "busy", playerCount: 3 },
+      { id: "empty-b", playerCount: 0 },
+      { id: "busiest", playerCount: 7 },
+      { id: "busy-later", playerCount: 3 },
+    ];
+
+    expect(sortServersByActivity(servers).map(({ id }) => id)).toEqual([
+      "busiest",
+      "busy",
+      "busy-later",
+      "empty-a",
+      "empty-b",
+    ]);
+    expect(servers[0]?.id).toBe("empty-a");
+  });
+
+  it("grades pings", () => {
+    expect([45, 99, 100, 199, 200, 999].map(pingQuality)).toEqual([
+      "good",
+      "good",
+      "fair",
+      "fair",
+      "poor",
+      "poor",
+    ]);
   });
 });

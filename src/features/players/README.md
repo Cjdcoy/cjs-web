@@ -21,8 +21,9 @@ on 2026-08-30.
 
 The `leaderboard` parameter accepts `speed`, `jump`, `defrag`, `surf`, or `howmany`. The profile
 keeps `source`, `fps`, selected `map`, and profile `view` in the URL and never requests J4L-only endpoints
-for JH. Best runs use the jump-skill response's per-map score, difficulty, and rank, linking its
-normal map IDs to map details. Route completion uses the same normal map-detail lookup.
+for JH. Best runs use the jump-skill response's per-map score, difficulty, and rank, and link to
+map details by checkpoint ID (`lookup=cpid`), since `/player/tops` rows carry `cpid`, not a map ID.
+Route completion links by normal map ID.
 
 Weekly events have their own `view=events` tab, shown and fetched only for J4L; a JH
 `view=events` URL shows the overview. The tab lists every returned week. A `404` (route not

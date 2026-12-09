@@ -1,10 +1,10 @@
-import { CalendarDays, Heart, Map as MapIcon, Play, Trophy } from "lucide-react";
+import { CalendarDays, Heart, Hourglass, Map as MapIcon, Play, Trophy } from "lucide-react";
 import { useState } from "react";
 import { Card, IconButton, Link } from "../../components/ui";
 import type { Fps, Source } from "../../lib/api";
 import { getMapImageSources } from "../../lib/mapImages";
 import { mapDetailPath } from "../../lib/routing";
-import { getMapDifficulty, type PreparedMap } from "./mapDiscovery";
+import { describeMapRecord, getMapDifficulty, type PreparedMap } from "./mapDiscovery";
 import { getSafeMediaUrl } from "./mapDetailModel";
 import { getMapVideos } from "./mapVideoModel";
 
@@ -15,6 +15,8 @@ export interface MapCardProps {
   favorite: boolean;
   onToggleFavorite: () => void;
   priority?: boolean;
+  /** Set while the list is sorted by record age: the card shows that in place of the release date. */
+  recordNow?: number;
 }
 
 const numberFormatter = new Intl.NumberFormat("en");
@@ -31,6 +33,7 @@ export function MapCard({
   item,
   onToggleFavorite,
   priority = false,
+  recordNow,
   source,
 }: MapCardProps) {
   const { map } = item;
@@ -45,6 +48,7 @@ export function MapCard({
   }));
   const hasAnyRating = difficultyRatings.some((rating) => rating.value !== null);
   const detailsPath = mapDetailPath(map.mapid, { source });
+  const record = recordNow === undefined ? undefined : describeMapRecord(map, fps, recordNow);
 
   return (
     <Card className="cjs-map-card" padding="none">
@@ -154,15 +158,28 @@ export function MapCard({
             <strong>{numberFormatter.format(item.completionCount)}</strong>
           </dd>
         </div>
-        <div>
-          <dt>
-            <CalendarDays aria-hidden="true" size={15} />
-            Released
-          </dt>
-          <dd>
-            <strong>{formatReleaseDate(item.releaseTime)}</strong>
-          </dd>
-        </div>
+        {record === undefined ? (
+          <div>
+            <dt>
+              <CalendarDays aria-hidden="true" size={15} />
+              Released
+            </dt>
+            <dd>
+              <strong>{formatReleaseDate(item.releaseTime)}</strong>
+            </dd>
+          </div>
+        ) : (
+          <div>
+            <dt>
+              <Hourglass aria-hidden="true" size={15} />
+              Record held
+            </dt>
+            {/* The FPS is the one selected in the filters, marked in the ratings beside this. */}
+            <dd title={record?.detail}>
+              <strong>{record?.label ?? "No record"}</strong>
+            </dd>
+          </div>
+        )}
       </dl>
     </Card>
   );

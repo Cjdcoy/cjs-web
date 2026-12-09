@@ -119,6 +119,19 @@ export interface DifficultyData {
   nb_tops: number;
 }
 
+/**
+ * JumpersHeaven stamps every run older than its date keeping with this one instant. Such a run was
+ * set then or earlier, so it has an order but no day.
+ */
+export const PLACEHOLDER_TIMESTAMP = Date.parse("2013-11-10T00:00:00+01:00");
+
+/** A route's current rank 1 run at one FPS, from the map list's `records`. */
+export interface MapRecord {
+  time_created: string;
+  player_id: number;
+  playername?: string;
+}
+
 export interface GameMap {
   mapid: number;
   mapname: string;
@@ -128,6 +141,8 @@ export interface GameMap {
   released?: string | null;
   type?: string | null;
   difficulty?: Record<string, DifficultyData> | null;
+  /** Keyed by FPS like `difficulty`. Absent on an API that does not send it yet. */
+  records?: Record<string, MapRecord> | null;
   individual_finish_count?: number;
   video?: string | null;
 }

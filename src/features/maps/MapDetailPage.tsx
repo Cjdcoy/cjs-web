@@ -7,10 +7,11 @@ import {
   ExternalLink,
   Film,
   Heart,
+  History,
   Map as MapIcon,
   Trophy,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import {
   CodPlayerName,
   DataTable,
@@ -21,6 +22,7 @@ import {
   Panel,
   SegmentedControl,
   Select,
+  Skeleton,
   SkeletonGroup,
   VisuallyHidden,
   type DataTableColumn,
@@ -60,12 +62,25 @@ import {
   type PlaytimeFps,
   type PlaytimeRow,
 } from "./mapDetailModel";
-import { MOST_PLAYED_LIMIT, useMapPlaytime, useMapRecord, useMapTopRuns } from "./useMapDetail";
+import {
+  MOST_PLAYED_LIMIT,
+  offersRecordHistory,
+  useMapPlaytime,
+  useMapRecord,
+  useMapRecordHistory,
+  useMapTopRuns,
+} from "./useMapDetail";
 import { ReplayLink } from "../../components/ReplayLink";
 import { ReplayAnalyticsPanel } from "../replay";
 import { MapVideos } from "./MapVideos";
 import { getMapVideos } from "./mapVideoModel";
 import "./maps.css";
+
+// Its chart, ledger and model load with the view, so the map page does not carry them.
+const MapRecordHistory = lazy(async () => {
+  const feature = await import("./MapRecordHistory");
+  return { default: feature.MapRecordHistory };
+});
 
 const numberFormatter = new Intl.NumberFormat();
 // More routes than this switch the route picker from buttons to a dropdown. The largest live map
@@ -85,7 +100,16 @@ export function MapDetailPage({ mapId }: { mapId: string }) {
   const selectedMap = mapRequest.data ? selectCheckpoint(mapRequest.data, selection.cp) : null;
   const selectedFps = selectedMap ? selectMapProfileFps(selectedMap, selection.fps) : selection.fps;
   const selectedFpsHasTops = selectedMap ? hasMapTopRuns(selectedMap, selectedFps) : false;
-  const showMostPlayed = selection.view === "played";
+  const historyRequest = useMapRecordHistory({
+    checkpointId: selectedFpsHasTops ? (selectedMap?.cp_id ?? null) : null,
+    fps: selectedFps,
+    source,
+  });
+  const offersHistory = offersRecordHistory(selection.view === "history", historyRequest);
+  // A history link opens the top runs where the API has no record history route.
+  const view: MapDetailView =
+    selection.view === "history" && !offersHistory ? "tops" : selection.view;
+  const showMostPlayed = view === "played";
   // Most played at one FPS reuses that FPS's tops for the best-time column; otherwise the tops
   // request stays on the page FPS.
   const topsFps = showMostPlayed && selection.pfps !== "all" ? selection.pfps : selectedFps;
@@ -329,13 +353,19 @@ export function MapDetailPage({ mapId }: { mapId: string }) {
 
             <section
               className="cjs-map-detail__runs"
-              aria-labelledby={showMostPlayed ? "map-most-played-heading" : "map-top-runs-heading"}
+              aria-labelledby={
+                showMostPlayed
+                  ? "map-most-played-heading"
+                  : view === "history"
+                    ? "map-record-history-heading"
+                    : "map-top-runs-heading"
+              }
             >
               <SegmentedControl<MapDetailView>
                 ariaLabel="Map records"
                 className="cjs-map-detail__view-switch"
-                value={selection.view}
-                onChange={(view) => setSelection({ view })}
+                value={view}
+                onChange={(nextView) => setSelection({ view: nextView })}
                 options={[
                   {
                     label: (
@@ -355,6 +385,19 @@ export function MapDetailPage({ mapId }: { mapId: string }) {
                     accessibleLabel: "Most played",
                     value: "played",
                   },
+                  ...(offersHistory
+                    ? [
+                        {
+                          label: (
+                            <>
+                              <History aria-hidden="true" size={16} /> Record history
+                            </>
+                          ),
+                          accessibleLabel: "Record history",
+                          value: "history" as const,
+                        },
+                      ]
+                    : []),
                 ]}
               />
               {showMostPlayed ? (
@@ -376,6 +419,36 @@ export function MapDetailPage({ mapId }: { mapId: string }) {
                       : null
                   }
                 />
+              ) : view === "history" ? (
+                <>
+                  <div className="cjs-map-detail__section-heading">
+                    <div>
+                      {mapRequest.data.checkpoints.length > 1 && (
+                        <p className="cjs-map-detail__eyebrow">
+                          {routeEyebrow(mapRequest.data.checkpoints, selectedMap.cp_id)}
+                        </p>
+                      )}
+                      <h2 id="map-record-history-heading">
+                        Record history at {fpsLabel(selectedFps)}
+                      </h2>
+                    </div>
+                  </div>
+                  <Suspense
+                    fallback={
+                      <div role="status" aria-live="polite">
+                        <VisuallyHidden>Loading record history</VisuallyHidden>
+                        <Skeleton height="22rem" variant="card" />
+                      </div>
+                    }
+                  >
+                    <MapRecordHistory
+                      fpsLabel={fpsLabel(selectedFps)}
+                      mapName={selectedMap.mapname}
+                      request={historyRequest}
+                      source={source}
+                    />
+                  </Suspense>
+                </>
               ) : (
                 <>
                   <div className="cjs-map-detail__section-heading">

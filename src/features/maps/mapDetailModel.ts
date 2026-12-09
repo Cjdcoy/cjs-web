@@ -28,7 +28,7 @@ const FALLBACK_FPS_VALUES = [
   "76",
 ] as const satisfies readonly MapProfileFps[];
 
-export const MAP_DETAIL_VIEWS = ["tops", "played"] as const;
+export const MAP_DETAIL_VIEWS = ["tops", "played", "history"] as const;
 export type MapDetailView = (typeof MAP_DETAIL_VIEWS)[number];
 
 /** "all" sums every FPS on the page's list, one request per FPS. */

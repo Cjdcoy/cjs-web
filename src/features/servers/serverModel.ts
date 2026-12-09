@@ -74,17 +74,17 @@ export function filterServers(
   );
 }
 
-export function formatUpdatedTime(timestamp: number, now = Date.now()): string {
-  const elapsedSeconds = Math.max(0, Math.floor((now - timestamp) / 1_000));
-  if (elapsedSeconds < 10) return "just now";
-  if (elapsedSeconds < 60) return `${elapsedSeconds} seconds ago`;
+/** Busiest first. Ties keep the feed's order, so cards do not shuffle between polls. */
+export function sortServersByActivity<T extends Pick<ServerViewModel, "playerCount">>(
+  servers: readonly T[],
+): T[] {
+  return [...servers].sort((first, second) => second.playerCount - first.playerCount);
+}
 
-  const elapsedMinutes = Math.floor(elapsedSeconds / 60);
-  if (elapsedMinutes === 1) return "1 minute ago";
-  if (elapsedMinutes < 60) return `${elapsedMinutes} minutes ago`;
+export type PingQuality = "good" | "fair" | "poor";
 
-  const elapsedHours = Math.floor(elapsedMinutes / 60);
-  return elapsedHours === 1 ? "1 hour ago" : `${elapsedHours} hours ago`;
+export function pingQuality(ping: number): PingQuality {
+  return ping < 100 ? "good" : ping < 200 ? "fair" : "poor";
 }
 
 function normalizeServer(value: unknown, index: number): ServerViewModel | null {

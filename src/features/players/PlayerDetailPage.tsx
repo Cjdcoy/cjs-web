@@ -950,7 +950,9 @@ function BestRunsSection({
         id: "map",
         header: "Map",
         priority: "primary",
-        cell: (run) => <Link href={mapDetailPath(run.cpid, { source })}>{run.mapname}</Link>,
+        cell: (run) => (
+          <Link href={mapDetailPath(run.cpid, { lookup: "cpid", source })}>{run.mapname}</Link>
+        ),
       },
       {
         id: "time",

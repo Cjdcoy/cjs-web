@@ -5,6 +5,7 @@ import {
   mapViewerPath,
   matchRoute,
   playerDetailPath,
+  playerRouteRunsPath,
   replayPath,
   routeDefinitions,
   type RouteLocation,
@@ -65,6 +66,9 @@ describe("detail route links", () => {
       "/maps/19?source=jh&lookup=cpid",
     );
     expect(playerDetailPath("12/3", "jh")).toBe("/players/12%2F3?source=jh");
+    expect(playerRouteRunsPath(42, { checkpointId: 321, fps: "125", source: "jh" })).toBe(
+      "/players/42?source=jh&view=progress&fps=125&map=321",
+    );
     expect(mapViewerPath(19, "j4l")).toBe("/maps/19/3d?source=j4l");
     expect(replayPath(28591)).toBe("/replays/28591");
   });

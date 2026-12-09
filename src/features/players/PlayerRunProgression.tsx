@@ -22,6 +22,7 @@ import {
 import type { Fps, PlayerMapScore, TopRun } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { getMapImageSources } from "../../lib/mapImages";
+import { formatDurationTick, niceDurationTicks } from "../../lib/runDuration";
 import { fpsLabel } from "./playerProfileModel";
 import {
   createRunProgression,
@@ -421,11 +422,6 @@ const CHART_PADDING = { bottom: 56, left: 76, right: 28, top: 32 };
 const PLOT_WIDTH = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
 const PLOT_HEIGHT = CHART_HEIGHT - CHART_PADDING.top - CHART_PADDING.bottom;
 const PLOT_BOTTOM = CHART_PADDING.top + PLOT_HEIGHT;
-const TICK_STEPS_MS = [
-  100, 250, 500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000, 60_000, 120_000, 300_000, 600_000,
-  900_000, 1_800_000, 3_600_000,
-];
-
 interface ChartCoordinate {
   bestY: number;
   clipped: boolean;
@@ -462,7 +458,7 @@ function RunProgressChart({
   const focusCeiling = sortedTimes[Math.floor(0.85 * (sortedTimes.length - 1))] ?? slowest;
   const focusAvailable = points.length >= 5 && slowest > focusCeiling * 1.15;
   const useFocus = rangeMode === "focus" && focusAvailable;
-  const ticks = niceTicks(fastest, useFocus ? focusCeiling : slowest);
+  const ticks = niceDurationTicks(fastest, useFocus ? focusCeiling : slowest);
   const tickStep = (ticks[1] ?? 0) - (ticks[0] ?? 0);
   const yMin = ticks[0] ?? fastest;
   const yMax = ticks.at(-1) ?? slowest;
@@ -634,7 +630,7 @@ function RunProgressChart({
                     y={y + 4}
                     textAnchor="end"
                   >
-                    {formatAxisTick(value, tickStep)}
+                    {formatDurationTick(value, tickStep)}
                   </text>
                 </g>
               );
@@ -810,30 +806,6 @@ function ChartTooltip({ coordinate, flip }: { coordinate: ChartCoordinate; flip:
       </ul>
     </div>
   );
-}
-
-function niceTicks(minimum: number, maximum: number, target = 4): number[] {
-  const span = maximum - minimum;
-  const fallbackStep = TICK_STEPS_MS.find((step) => step >= maximum * 0.05) ?? 1_000;
-  const step =
-    span <= 0
-      ? fallbackStep
-      : (TICK_STEPS_MS.find((candidate) => span / candidate <= target) ??
-        (TICK_STEPS_MS.at(-1) ?? 3_600_000) * Math.ceil(span / (3_600_000 * target)));
-  let start = Math.floor(minimum / step) * step;
-  let end = Math.ceil(maximum / step) * step;
-  if (start === end) {
-    start = Math.max(0, start - step);
-    end += step;
-  }
-  const ticks: number[] = [];
-  for (let value = start; value <= end + step / 2; value += step) ticks.push(value);
-  return ticks;
-}
-
-function formatAxisTick(valueMs: number, stepMs: number): string {
-  const label = formatRunDurationMs(valueMs);
-  return stepMs >= 1_000 && label.endsWith(".00") ? label.slice(0, -3) : label;
 }
 
 function evenlySpacedTimestamps(minimum: number, maximum: number, count = 5): number[] {

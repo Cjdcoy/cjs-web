@@ -3,6 +3,7 @@ import {
   PLAYER_LEADERBOARDS,
   REPLAY_MARKER_KINDS,
   type DifficultyData,
+  type MapRecord,
   type Fps,
   type GameMap,
   type GameServer,
@@ -595,6 +596,7 @@ function normalizeMap(value: unknown, path: string, at: string): GameMap {
     released: nullableString(object, "released", path, 5),
     type: nullableString(object, "type", path, 7),
     difficulty: optionalDifficulty(object, "difficulty", path, 9),
+    records: optionalMapRecords(object, path),
     individual_finish_count: optionalNumber(object, "individual_finish_count", path, 10),
     video: nullableString(object, "video", path),
   };
@@ -883,6 +885,22 @@ function optionalFpsNumberRecord(
     if (count !== undefined) {
       normalized[candidate] = requiredNumberValue(count, path, `${key}.${candidate}`);
     }
+  }
+  return normalized;
+}
+
+function optionalMapRecords(object: WireStruct, path: string): Record<string, MapRecord> | null {
+  const value = field(object, "records", 12);
+  if (value === undefined || value === null) return null;
+  const normalized: Record<string, MapRecord> = {};
+  for (const [fpsKey, entry] of Object.entries(record(value, path, "records"))) {
+    const at = `records.${fpsKey}`;
+    const item = wireStruct(entry, path, at, 3);
+    normalized[fpsKey] = {
+      time_created: requiredString(item, "time_created", path, at, 0),
+      player_id: requiredNumber(item, "player_id", path, at, 1),
+      playername: optionalString(item, "playername", path, 2),
+    };
   }
   return normalized;
 }

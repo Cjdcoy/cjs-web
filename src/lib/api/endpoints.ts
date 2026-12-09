@@ -74,6 +74,7 @@ const PATHS = {
   trackerServers: "/api/v1/tracker/servers",
   maps: "/api/v1/map/all",
   mapTops: "/api/v1/map/tops",
+  mapTopHistory: "/api/v1/map/top-history",
   mapPlayersPlaytime: "/api/v1/map/players-playtime",
   recentRuns: "/api/v1/runs/recent",
   players: "/api/v1/player/all",
@@ -118,6 +119,13 @@ export interface CjsApi {
   maps(options: RequestContext): Promise<GameMap[]>;
   mapTops(
     options: RequestContext & { checkpointId: number | string; fps: Fps; limit?: number },
+  ): Promise<TopRun[]>;
+  /**
+   * Every run that was the route's record at this FPS, oldest first; the last is the current
+   * record. A later record has fewer nade jumps, else a faster time, else fewer loads.
+   */
+  mapTopHistory(
+    options: RequestContext & { checkpointId: number | string; fps: Fps },
   ): Promise<TopRun[]>;
   /** `ender` limits playtime to one route's checkpoints; omit it for every route. */
   mapPlayersPlaytime(
@@ -259,6 +267,21 @@ export function createCjsApi(
           limit: options.limit,
         }),
         PATHS.mapTops,
+      );
+    },
+
+    async mapTopHistory(options) {
+      const game = context(options, PATHS.mapTopHistory);
+      assertCapability("maps", options.source, game);
+      requireFps(options.fps, PATHS.mapTopHistory);
+      requireCheckpointId(options.checkpointId, PATHS.mapTopHistory);
+      return normalizePlayerMapRuns(
+        await get(client, PATHS.mapTopHistory, options, {
+          source: options.source,
+          cpid: options.checkpointId,
+          fps: options.fps,
+        }),
+        PATHS.mapTopHistory,
       );
     },
 
