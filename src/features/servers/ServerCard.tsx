@@ -51,10 +51,13 @@ export function ServerCard({
   server,
   source,
   layout = "card",
+  showGame = false,
 }: {
   server: ServerViewModel;
   source: SourceId;
   layout?: ServerCardLayout;
+  /** Tag the card with its game, for a list that mixes COD2 and COD4. */
+  showGame?: boolean;
 }) {
   const tile = layout === "tile";
   const headingId = useId();
@@ -210,6 +213,11 @@ export function ServerCard({
         </header>
 
         <div className="server-card__map">
+          {showGame && (
+            <span className="server-card__game" data-game={server.game}>
+              {server.game.toUpperCase()}
+            </span>
+          )}
           {server.mapId !== null && server.game === "cod2" ? (
             <a href={mapDetailPath(server.mapId, { lookup: "cpid", source })} {...previewHandlers}>
               <span>{server.mapName}</span>

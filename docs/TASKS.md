@@ -3026,6 +3026,39 @@ verify` passed with 35 files / 211 tests, formatting, lint, coverage, strict
   against a local stand-in built from the public API (JumpersHeaven, 125 FPS only); not checked
   against the real backend field, which is not deployed.
 
+### CJS-089 — Servers page: show COD2 and COD4 together
+
+- **Status:** done (on `feat/servers-multi-game`)
+- **Owner/handoff:** Claude / servers game filter
+- **Dependencies:** CJS-087
+- **Primary boundary:** `src/features/servers`, `src/lib/routing/queryState.ts`,
+  `scripts/check-performance.mjs`
+- **Outcome:**
+  - The COD2/COD4 radio group became two toggle chips (`aria-pressed`, group "Game
+    versions") in both grid and list views. A selected chip shows a check, an outline and a
+    tint in its game's colour; an unselected one is muted with a plus. COD2 alone is the
+    default, and the last selected game can't be turned off.
+  - Each game keeps one theme colour: COD2 uses the secondary accent, COD4 the accent. These
+    differ in every theme. With both games shown, every card, tile and list row carries a
+    tag in that colour. On a card or tile it sits before the map name. In a wide row it
+    sits under the map name, and on a narrow row card above the player count.
+  - The selection lives in the URL as `?game=cod2+cod4`. Commas also parse, and
+    single-game links such as `?game=cod4` keep working.
+  - Populated and empty servers each list COD2 first, then COD4, busiest first within a
+    game, with Jump4Life ahead of JumpersHeaven on ties. Jump4Life still contributes COD2
+    only. The "no servers" empty state offers "Show all games" instead of "Show COD2
+    servers".
+- **Decisions:** new `enumListQueryParam` codec in the shared routing module, next to
+  `enumQueryParam`. The shared CSS budget rose from 29.5 to 30 KiB (measured 29.6, was 29.3), and the
+  shared JavaScript budget from 187.5 to 188 KiB (measured in CI at 187.6, was 187.3; local
+  builds measure about 0.4 KiB less).
+- **Validation:** `npm run verify` passes under `LC_ALL=en_US.UTF-8`; under `en-HK` only the
+  known `PlayerDetailPage` date test from CJS-087 fails. `npm run test:performance` passes.
+  Checked in Chrome on live data: grid and list at 1440px, list at 390px, chips at 390px
+  with one game, and the Ember theme.
+- **Remaining work/risks:** `npm run test:e2e` not run (it doesn't cover the game control).
+  Cobalt theme, Firefox, Safari and 200% zoom unchecked.
+
 ## Agent handoff template
 
 ```md

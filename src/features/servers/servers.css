@@ -32,6 +32,47 @@
   width: auto;
 }
 
+/* One colour per game, shared by its toolbar toggle and its card tags, so a
+   tag reads as the toggle that let it in. Both are always distinct hues. */
+.servers-page [data-game="cod2"] {
+  --servers-game-color: var(--cjs-color-accent-secondary);
+}
+
+.servers-page [data-game="cod4"] {
+  --servers-game-color: var(--cjs-color-accent);
+}
+
+/*
+ * The games are toggles, not a choice of one, so they read as chips: a game
+ * that is on shows a check, an outline and a wash in its colour; one that is
+ * off is muted and offers a plus to add it.
+ */
+.servers-game-filter__option {
+  gap: var(--cjs-space-1);
+  padding-inline: var(--cjs-space-2) var(--cjs-space-3);
+  border-style: solid;
+  font-weight: var(--cjs-font-weight-semibold);
+}
+
+.servers-game-filter__option svg {
+  flex: none;
+}
+
+.servers-game-filter__option[aria-pressed="false"] svg {
+  color: var(--cjs-color-text-subtle);
+}
+
+.servers-game-filter .servers-game-filter__option[aria-pressed="true"] {
+  border-color: var(--servers-game-color);
+  background: color-mix(in srgb, var(--servers-game-color) 16%, transparent);
+  color: var(--servers-game-color);
+  box-shadow: none;
+}
+
+.servers-game-filter .servers-game-filter__option[aria-pressed="true"]:hover {
+  background: color-mix(in srgb, var(--servers-game-color) 24%, transparent);
+}
+
 .servers-toggle {
   display: inline-flex;
   min-height: var(--cjs-control-height-sm);

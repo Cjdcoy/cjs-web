@@ -150,6 +150,23 @@
   line-height: var(--cjs-line-height-tight);
 }
 
+/* Names the game once a list mixes them, in its toolbar toggle's colour. Its
+   backing is opaque enough to read on map art as well as on a plain row. */
+.server-card__game {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--cjs-space-5);
+  padding-inline: var(--cjs-space-2);
+  border: var(--cjs-border-width) solid var(--servers-game-color);
+  border-radius: var(--cjs-radius-sm);
+  background: color-mix(in srgb, var(--servers-game-color) 18%, var(--cjs-color-page));
+  color: var(--servers-game-color);
+  font-size: var(--cjs-font-size-xs);
+  font-weight: var(--cjs-font-weight-bold);
+  line-height: var(--cjs-line-height-tight);
+}
+
 .server-card__map a,
 .server-card__map strong {
   width: fit-content;
@@ -625,6 +642,22 @@
   grid-area: map;
 }
 
+/* The game tag stands over the count on a short card, and under the map name
+   in a wide row. */
+.server-card[data-layout="row"] .server-card__game {
+  grid-area: game;
+  justify-self: end;
+}
+
+@media (max-width: 67.999rem) {
+  .server-card[data-layout="row"]:has(.server-card__game) {
+    grid-template-areas:
+      "flag server game copy"
+      "flag map count copy"
+      "players players players players";
+  }
+}
+
 /*
  * Hovering or focusing the map name floats its screenshot beside it, once the
  * card has waited a beat and put the image in the document. It is positioned
@@ -746,7 +779,7 @@
 
     grid-template-areas:
       "flag server map players"
-      "flag copy . players"
+      "flag copy game players"
       ". . . players";
     grid-template-rows: auto auto 1fr;
     grid-template-columns: subgrid;
@@ -790,6 +823,12 @@
 
   .server-card[data-layout="row"] .server-card__address code {
     display: inline;
+  }
+
+  /* Centred on the address line beside it. */
+  .server-card[data-layout="row"] .server-card__game {
+    justify-self: start;
+    margin-block-start: calc(var(--cjs-space-1) + (var(--cjs-space-6) - var(--cjs-space-5)) / 2);
   }
 
   /* The count leads the players it counts. It is one width in every row and

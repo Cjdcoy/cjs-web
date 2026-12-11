@@ -1,9 +1,10 @@
-import { Grid2X2, List, Pause, RefreshCw, TriangleAlert } from "lucide-react";
+import { Check, Grid2X2, List, Pause, Plus, RefreshCw, TriangleAlert } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import { Button, EmptyState, ErrorState, IconButton, SegmentedControl } from "../../components/ui";
 import {
   booleanQueryParam,
   defineQuerySchema,
+  enumListQueryParam,
   enumQueryParam,
   useQueryState,
   type SourceId,
@@ -26,7 +27,7 @@ interface SourcedServer extends ServerViewModel {
 }
 
 const serverQuerySchema = defineQuerySchema({
-  game: enumQueryParam(SERVER_GAMES, "cod2"),
+  game: enumListQueryParam(SERVER_GAMES, ["cod2"]),
   populated: booleanQueryParam(false),
   view: enumQueryParam(["grid", "list"] as const, "grid"),
 });
@@ -65,19 +66,27 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
   });
   const j4lServers = j4lState.data?.servers;
   const jhServers = jhState.data?.servers;
-  // Every server of the selected game from both trackers, busiest first.
+  const showsCod2 = filters.game.includes("cod2");
+  // With more than one game listed, every card names its own.
+  const showsBothGames = filters.game.length > 1;
+  const gameLabel = filters.game.map((game) => game.toUpperCase()).join(" or ");
+  // Every server of the selected games from both trackers: COD2 first, then busiest first.
   const gameServers = useMemo(() => {
-    const sourced = (source: SourceId, servers: readonly ServerViewModel[] = []) =>
-      filterServers(servers, false, filters.game).map((server): SourcedServer => ({
+    const sourced = (
+      source: SourceId,
+      games: readonly ServerGame[],
+      servers: readonly ServerViewModel[] = [],
+    ) =>
+      filterServers(servers, false, games).map((server): SourcedServer => ({
         ...server,
         source,
       }));
     return sortServersByActivity([
       // Jump4Life only tracks Call of Duty 2.
-      ...(filters.game === "cod2" ? sourced("j4l", j4lServers) : []),
-      ...sourced("jh", jhServers),
+      ...(showsCod2 ? sourced("j4l", ["cod2"], j4lServers) : []),
+      ...sourced("jh", filters.game, jhServers),
     ]);
-  }, [filters.game, j4lServers, jhServers]);
+  }, [filters.game, showsCod2, j4lServers, jhServers]);
   const populatedServers = gameServers.filter((server) => server.playerCount > 0);
   const emptyServers = filters.populated
     ? []
@@ -89,8 +98,9 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
     { source: "j4l", state: j4lState },
     { source: "jh", state: jhState },
   ] as const;
-  const visibleSourceStates: ReadonlyArray<(typeof sourceStates)[number]> =
-    filters.game === "cod4" ? sourceStates.filter(({ source }) => source === "jh") : sourceStates;
+  const visibleSourceStates: ReadonlyArray<(typeof sourceStates)[number]> = showsCod2
+    ? sourceStates
+    : sourceStates.filter(({ source }) => source === "jh");
   // A source still on its first request holds skeleton cards among the results.
   const loadingSourceCount = visibleSourceStates.filter(
     ({ state }) => !state.data && state.initialLoading,
@@ -122,15 +132,42 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
 
       <section className="servers-toolbar" aria-label="Server display controls">
         <div className="servers-toolbar__group">
-          <SegmentedControl<ServerGame>
-            ariaLabel="Game version"
-            value={filters.game}
-            onChange={(game) => setFilters({ game })}
-            options={SERVER_GAMES.map((game) => ({
-              label: game.toUpperCase(),
-              value: game,
-            }))}
-          />
+          {/* Any mix of games; the last one selected stays on. Each game keeps its colour
+              here and on the card tags, which name the game once both are shown. */}
+          <div
+            className="cjs-segmented-control servers-game-filter"
+            role="group"
+            aria-label="Game versions"
+          >
+            {SERVER_GAMES.map((game) => {
+              const selected = filters.game.includes(game);
+              return (
+                <button
+                  key={game}
+                  type="button"
+                  className="cjs-segmented-control__option servers-game-filter__option"
+                  data-game={game}
+                  aria-pressed={selected}
+                  onClick={() =>
+                    setFilters(({ game: games }) => ({
+                      game: selected
+                        ? games.length > 1
+                          ? games.filter((other) => other !== game)
+                          : games
+                        : [...games, game],
+                    }))
+                  }
+                >
+                  {selected ? (
+                    <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+                  ) : (
+                    <Plus size={15} aria-hidden="true" />
+                  )}
+                  {game.toUpperCase()}
+                </button>
+              );
+            })}
+          </div>
           <label className="servers-toggle">
             <input
               type="checkbox"
@@ -253,6 +290,7 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
                       layout="row"
                       server={server}
                       source={server.source}
+                      showGame={showsBothGames}
                       key={`${server.source}:${server.id}`}
                     />
                   ))}
@@ -266,6 +304,7 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
                         <ServerCard
                           server={server}
                           source={server.source}
+                          showGame={showsBothGames}
                           key={`${server.source}:${server.id}`}
                         />
                       ))}
@@ -285,6 +324,7 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
                             layout="tile"
                             server={server}
                             source={server.source}
+                            showGame={showsBothGames}
                             key={`${server.source}:${server.id}`}
                           />
                         ))}
@@ -309,14 +349,12 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
             <EmptyState
               className="servers-page__state"
               title={
-                filters.populated
-                  ? `No populated ${filters.game.toUpperCase()} servers`
-                  : `No ${filters.game.toUpperCase()} servers`
+                filters.populated ? `No populated ${gameLabel} servers` : `No ${gameLabel} servers`
               }
               description={
                 filters.populated
                   ? "No players are connected to matching servers. Show all servers to keep browsing."
-                  : `No ${filters.game.toUpperCase()} servers are currently reporting.`
+                  : `No ${gameLabel} servers are currently reporting.`
               }
               action={
                 filters.populated ? (
@@ -324,8 +362,9 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
                     Show all servers
                   </Button>
                 ) : (
-                  <Button variant="secondary" onClick={() => setFilters({ game: "cod2" })}>
-                    Show COD2 servers
+                  // Reached only when every reporting server is of an unselected game.
+                  <Button variant="secondary" onClick={() => setFilters({ game: SERVER_GAMES })}>
+                    Show all games
                   </Button>
                 )
               }

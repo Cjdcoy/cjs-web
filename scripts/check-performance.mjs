@@ -18,13 +18,15 @@ const budgets = {
   // by-record chart view, record leads and run links), the Recent page's daily grouping (CJS-086,
   // about 2.8), the servers list's map preview (CJS-087, about 0.3) and the maps sort by record
   // age (CJS-088, about 0.4); measured at 187.0 KiB (171.6 before them, after the
-  // software-renderer check, CJS-083).
-  totalJavaScriptGzip: 187.5 * 1024,
+  // software-renderer check, CJS-083). 188 KiB since the servers page's game chips, list query
+  // codec and card game tags (CJS-089, about 0.3); measured in CI at 187.6 KiB (187.3 before it).
+  totalJavaScriptGzip: 188 * 1024,
   // 29.5 KiB since the map record history view's stylesheet (CJS-085, about 3.7 KiB with its
   // by-record chart view and two-line phone ledger), the Recent page's table and card forms
   // (CJS-086, about 1.8) and the servers page's tiles, list table and live status (CJS-087, about
-  // 1.2); measured at 29.3 KiB (22.7 before them, after PR #33).
-  totalCssGzip: 29.5 * 1024,
+  // 1.2); measured at 29.3 KiB (22.7 before them, after PR #33). 30 KiB since the servers
+  // page's game chips and per-card game tags (CJS-089, about 0.3); measured at 29.6 KiB.
+  totalCssGzip: 30 * 1024,
   // 177.5 KiB since the spatial cell split, the load-time warm-up and the software-renderer
   // profile (CJS-083); measured in CI at 176.8 KiB (175.4 before it, after the third-person
   // player rig and its floor lighting grid, CJS-082).

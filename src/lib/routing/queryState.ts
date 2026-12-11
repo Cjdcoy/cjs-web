@@ -63,6 +63,32 @@ export function enumQueryParam<const Values extends readonly string[]>(
   };
 }
 
+/**
+ * A subset of `values`, kept in `values` order and written space-separated (`?game=cod2+cod4`);
+ * commas also parse. A single value reads like `enumQueryParam`, so one-value links still work.
+ * Nothing valid → default.
+ */
+export function enumListQueryParam<const Values extends readonly string[]>(
+  values: Values,
+  defaultValue: readonly Values[number][],
+): QueryParamCodec<readonly Values[number][]> {
+  const pick = (selected: readonly unknown[]) => values.filter((value) => selected.includes(value));
+  const defaultKey = pick(defaultValue).join(" ");
+
+  return {
+    defaultValue,
+    parse(value) {
+      const selected = pick(value?.split(/[\s,]+/) ?? []);
+      return selected.length > 0 ? selected : defaultValue;
+    },
+    serialize(value) {
+      if (!Array.isArray(value)) return null;
+      const key = pick(value).join(" ");
+      return key && key !== defaultKey ? key : null;
+    },
+  };
+}
+
 export function booleanQueryParam(defaultValue = false): QueryParamCodec<boolean> {
   return {
     defaultValue,
