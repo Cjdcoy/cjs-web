@@ -108,7 +108,7 @@ describe("ServersPage", () => {
     expect(screen.queryByText(/Current server, map, and player activity/)).not.toBeInTheDocument();
     const addressControls = screen.getAllByRole("button", { name: /^Copy / });
     expect(addressControls).toHaveLength(2);
-    expect(screen.getByRole("radiogroup", { name: "Game version" })).toBeVisible();
+    expect(screen.getByRole("group", { name: "Game versions" })).toBeVisible();
     expect(loader).toHaveBeenCalledWith("j4l", expect.any(AbortSignal));
     expect(loader).toHaveBeenCalledWith("jh", expect.any(AbortSignal));
     expect(screen.queryByText("Server address")).not.toBeInTheDocument();
@@ -368,7 +368,7 @@ describe("ServersPage", () => {
     expect(tiers).toEqual(["low", "low", "mid", "mid", "top", "top"]);
   });
 
-  it("shows JumpersHeaven COD4 servers through a URL-backed game control", async () => {
+  it("adds JumpersHeaven COD4 servers through URL-backed game toggles", async () => {
     const loader = vi.fn<ServerLoader>(async (source) => ({
       servers:
         source === "jh"
@@ -403,30 +403,76 @@ describe("ServersPage", () => {
             ],
     }));
     const user = userEvent.setup();
-    renderPage({ loadServers: loader });
+    const { container } = renderPage({ loadServers: loader });
+    const cod2 = screen.getByRole("button", { name: "COD2" });
+    const cod4 = screen.getByRole("button", { name: "COD4" });
 
     expect(
       await screen.findByRole("heading", { name: "cod2.jumpersheaven.invalid" }),
     ).toBeVisible();
-    expect(screen.getByRole("heading", { name: "cod2.jump4life.invalid" })).toBeVisible();
+    expect(cod2).toHaveAttribute("aria-pressed", "true");
+    expect(cod4).toHaveAttribute("aria-pressed", "false");
     expect(
       screen.queryByRole("heading", { name: "cod4.jumpersheaven.invalid" }),
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("radio", { name: "COD4" }));
+    await user.click(cod4);
+    // COD2 stays first although the COD4 server is busier; Jump4Life wins the COD2 tie.
+    expect(headingNames(screen.getByLabelText("3 matching live servers"))).toEqual([
+      "cod2.jump4life.invalid",
+      "cod2.jumpersheaven.invalid",
+      "cod4.jumpersheaven.invalid",
+    ]);
+    expect(window.location.search).toBe("?game=cod2+cod4");
+    // Once the games mix, every card names its own.
+    expect(
+      [...container.querySelectorAll(".server-card__game")].map((tag) => tag.textContent),
+    ).toEqual(["COD2", "COD2", "COD4"]);
 
-    expect(
-      await screen.findByRole("heading", { name: "cod4.jumpersheaven.invalid" }),
-    ).toBeVisible();
-    expect(
-      screen.queryByRole("heading", { name: "cod2.jumpersheaven.invalid" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Jump4Life" })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "cod4.jump4life.invalid" }),
-    ).not.toBeInTheDocument();
+    await user.click(cod2);
+    expect(cod2).toHaveAttribute("aria-pressed", "false");
+    expect(headingNames(screen.getByLabelText("1 matching live server"))).toEqual([
+      "cod4.jumpersheaven.invalid",
+    ]);
     expect(screen.queryByRole("link", { name: "mp_jh_cod4" })).not.toBeInTheDocument();
     expect(window.location.search).toBe("?game=cod4");
+    expect(container.querySelector(".server-card__game")).not.toBeInTheDocument();
+
+    // The last selected game stays on.
+    await user.click(cod4);
+    expect(cod4).toHaveAttribute("aria-pressed", "true");
+    expect(window.location.search).toBe("?game=cod4");
+  });
+
+  it("puts COD2 servers before COD4 in both the populated and empty groups", async () => {
+    window.history.replaceState(null, "", "/?game=cod4,cod2&view=list");
+    renderPage({
+      loadServers: vi.fn<ServerLoader>(async (source) => ({
+        servers:
+          source === "j4l"
+            ? [
+                { domain: "empty2.j4l.invalid", map: "mp_a", player_count: 0, game_type: "COD2" },
+                { domain: "busy2.j4l.invalid", map: "mp_b", player_count: 2, game_type: "COD2" },
+              ]
+            : [
+                { domain: "empty4.jh.invalid", map: "mp_c", player_count: 0, game_type: "COD4" },
+                { domain: "busy4.jh.invalid", map: "mp_d", player_count: 9, game_type: "COD4" },
+                { domain: "empty2.jh.invalid", map: "mp_e", player_count: 0, game_type: "COD2" },
+                { domain: "busy2.jh.invalid", map: "mp_f", player_count: 2, game_type: "COD2" },
+                { domain: "quiet4.jh.invalid", map: "mp_g", player_count: 1, game_type: "COD4" },
+              ],
+      })),
+    });
+
+    expect(headingNames(await screen.findByLabelText("7 matching live servers"))).toEqual([
+      "busy2.j4l.invalid",
+      "busy2.jh.invalid",
+      "busy4.jh.invalid",
+      "quiet4.jh.invalid",
+      "empty2.j4l.invalid",
+      "empty2.jh.invalid",
+      "empty4.jh.invalid",
+    ]);
   });
 
   it("falls back to COD2 for an invalid game URL", async () => {
@@ -434,8 +480,8 @@ describe("ServersPage", () => {
     renderPage({ loadServers: loadJ4l() });
 
     expect(await screen.findByRole("heading", { name: "cod2.example.invalid" })).toBeVisible();
-    expect(screen.getByRole("radio", { name: "COD2" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "COD4" })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "COD2" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "COD4" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("orders servers by activity across both sources and groups the empty ones", async () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   booleanQueryParam,
   defineQuerySchema,
+  enumListQueryParam,
   enumQueryParam,
   integerQueryParam,
   readQueryState,
@@ -58,5 +59,18 @@ describe("query state", () => {
     }));
 
     expect(search).toBe("?page=4&source=jh");
+  });
+
+  it("reads and writes an ordered, deduplicated subset for list parameters", () => {
+    const games = enumListQueryParam(["cod2", "cod4"] as const, ["cod2"]);
+
+    expect(games.parse(null)).toEqual(["cod2"]);
+    expect(games.parse("cod4")).toEqual(["cod4"]);
+    expect(games.parse("cod4,cod2,cod4,cod5")).toEqual(["cod2", "cod4"]);
+    expect(games.parse("cod4 cod2")).toEqual(["cod2", "cod4"]);
+    expect(games.parse("cod5")).toEqual(["cod2"]);
+    expect(games.serialize(["cod4", "cod2"])).toBe("cod2 cod4");
+    expect(games.serialize(["cod2"])).toBeNull();
+    expect(games.serialize([])).toBeNull();
   });
 });

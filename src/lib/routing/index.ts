@@ -11,6 +11,7 @@ export type { NavigateOptions } from "./browser";
 export {
   booleanQueryParam,
   defineQuerySchema,
+  enumListQueryParam,
   enumQueryParam,
   integerQueryParam,
   readQueryState,

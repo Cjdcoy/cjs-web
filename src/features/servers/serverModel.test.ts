@@ -99,21 +99,23 @@ describe("server dashboard normalizer", () => {
     expect(filterServers(dashboard.servers, true).map((server) => server.domain)).toEqual([
       "busy.invalid",
     ]);
-    expect(filterServers(dashboard.servers, false, "cod4").map((server) => server.domain)).toEqual([
-      "cod4.invalid",
-    ]);
+    expect(
+      filterServers(dashboard.servers, false, ["cod4"]).map((server) => server.domain),
+    ).toEqual(["cod4.invalid"]);
   });
 });
 
 describe("server activity ordering", () => {
-  it("puts the busiest servers first and keeps the feed order between ties", () => {
+  it("puts COD2 first, then the busiest servers, and keeps the feed order between ties", () => {
     const servers = [
-      { id: "empty-a", playerCount: 0 },
-      { id: "busy", playerCount: 3 },
-      { id: "empty-b", playerCount: 0 },
-      { id: "busiest", playerCount: 7 },
-      { id: "busy-later", playerCount: 3 },
-    ];
+      { id: "empty-a", game: "cod2", playerCount: 0 },
+      { id: "cod4-busiest", game: "cod4", playerCount: 9 },
+      { id: "busy", game: "cod2", playerCount: 3 },
+      { id: "cod4-empty", game: "cod4", playerCount: 0 },
+      { id: "empty-b", game: "cod2", playerCount: 0 },
+      { id: "busiest", game: "cod2", playerCount: 7 },
+      { id: "busy-later", game: "cod2", playerCount: 3 },
+    ] as const;
 
     expect(sortServersByActivity(servers).map(({ id }) => id)).toEqual([
       "busiest",
@@ -121,6 +123,8 @@ describe("server activity ordering", () => {
       "busy-later",
       "empty-a",
       "empty-b",
+      "cod4-busiest",
+      "cod4-empty",
     ]);
     expect(servers[0]?.id).toBe("empty-a");
   });

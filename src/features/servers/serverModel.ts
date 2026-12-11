@@ -67,18 +67,25 @@ export function normalizeServerDashboard(
 export function filterServers(
   servers: readonly ServerViewModel[],
   populatedOnly: boolean,
-  game: ServerGame = "cod2",
+  games: readonly ServerGame[] = ["cod2"],
 ): readonly ServerViewModel[] {
   return servers.filter(
-    (server) => server.game === game && (!populatedOnly || server.playerCount > 0),
+    (server) => games.includes(server.game) && (!populatedOnly || server.playerCount > 0),
   );
 }
 
-/** Busiest first. Ties keep the feed's order, so cards do not shuffle between polls. */
-export function sortServersByActivity<T extends Pick<ServerViewModel, "playerCount">>(
+/**
+ * COD2 before COD4, then busiest first. Ties keep the feed's order, so cards do not shuffle
+ * between polls (and whichever source is listed first wins them).
+ */
+export function sortServersByActivity<T extends Pick<ServerViewModel, "game" | "playerCount">>(
   servers: readonly T[],
 ): T[] {
-  return [...servers].sort((first, second) => second.playerCount - first.playerCount);
+  return [...servers].sort(
+    (first, second) =>
+      SERVER_GAMES.indexOf(first.game) - SERVER_GAMES.indexOf(second.game) ||
+      second.playerCount - first.playerCount,
+  );
 }
 
 export type PingQuality = "good" | "fair" | "poor";
