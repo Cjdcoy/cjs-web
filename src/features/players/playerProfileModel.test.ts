@@ -20,6 +20,7 @@ import {
   getRunAchievement,
   hasProfileIdentity,
   playerBoardLabel,
+  routeInventoryAtFps,
   sortBestRuns,
   summarizePlayerRouteInventory,
 } from "./playerProfileModel";
@@ -183,6 +184,35 @@ describe("player route inventory", () => {
     expect(filterPlayerRouteInventory(inventory, { query: "", status: "completed" })).toHaveLength(
       1,
     );
+  });
+
+  it("counts a route as completed at one FPS only if it was finished at that FPS", () => {
+    const inventory = createPlayerRouteInventory(maps, [
+      route({ ender: "", fps_list: ["0", "250"], map_id: 1, map_name: "mp_alpha" }),
+      route({ fps_list: ["125"], map_id: 9, map_name: "mp_archived" }),
+      route({ fps_list: ["250"], map_id: 8, map_name: "mp_old" }),
+    ]);
+
+    expect(routeInventoryAtFps(inventory, "all")).toBe(inventory);
+    // At 250 the alpha route stays done, the 125-only historical route drops out.
+    expect(
+      routeInventoryAtFps(inventory, "250").map(({ completed, mapName }) => [mapName, completed]),
+    ).toEqual([
+      ["mp_alpha", true],
+      ["mp_beta", false],
+      ["mp_old", true],
+    ]);
+    const at125 = routeInventoryAtFps(inventory, "125");
+    expect(at125.map(({ completed, mapName }) => [mapName, completed])).toEqual([
+      ["mp_alpha", false],
+      ["mp_archived", true],
+      ["mp_beta", false],
+    ]);
+    expect(summarizePlayerRouteInventory(at125)).toMatchObject({
+      archivedCompleted: 1,
+      completed: 0,
+      remaining: 2,
+    });
   });
 
   it("treats each map ender as a distinct route", () => {

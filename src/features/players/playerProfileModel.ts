@@ -29,11 +29,17 @@ export type BestRunSort = (typeof BEST_RUN_SORTS)[number];
 export const ROUTE_COMPLETION_STATUSES = ["all", "completed", "remaining"] as const;
 export type RouteCompletionStatus = (typeof ROUTE_COMPLETION_STATUSES)[number];
 
+/** "all" counts a route finished at any FPS; one FPS counts only its own finishes. */
+export const ROUTE_FPS_VALUES = ["all", ...FPS_VALUES] as const;
+export type RouteFps = (typeof ROUTE_FPS_VALUES)[number];
+
 export const playerProfileQuerySchema = defineQuerySchema({
   fps: enumQueryParam(FPS_VALUES, "125"),
   map: integerQueryParam({ min: 1 }),
   order: enumQueryParam(["asc", "desc"] as const, "asc"),
   q: stringQueryParam({ maxLength: 80, trim: true }),
+  // Separate from `fps`, which the other views share, so route completion opens on any FPS.
+  rfps: enumQueryParam(ROUTE_FPS_VALUES, "all"),
   sort: enumQueryParam(BEST_RUN_SORTS, "rank"),
   status: enumQueryParam(ROUTE_COMPLETION_STATUSES, "all"),
   view: enumQueryParam(PLAYER_PROFILE_VIEWS, "overview"),
@@ -166,6 +172,21 @@ export function createPlayerRouteInventory(
   }
 
   return inventory.sort((left, right) => left.mapName.localeCompare(right.mapName));
+}
+
+/**
+ * The inventory as seen at one FPS: a route counts as completed only if it was finished at
+ * that FPS. A historical route never finished at it drops out, since it can't be "remaining".
+ */
+export function routeInventoryAtFps(
+  inventory: readonly PlayerRouteInventoryItem[],
+  fps: RouteFps,
+): readonly PlayerRouteInventoryItem[] {
+  if (fps === "all") return inventory;
+  return inventory.flatMap((route) => {
+    const completed = route.fpsList.includes(fps);
+    return route.published || completed ? [{ ...route, completed }] : [];
+  });
 }
 
 export function summarizePlayerRouteInventory(

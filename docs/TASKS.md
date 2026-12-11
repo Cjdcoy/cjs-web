@@ -3059,6 +3059,33 @@ verify` passed with 35 files / 211 tests, formatting, lint, coverage, strict
 - **Remaining work/risks:** `npm run test:e2e` not run (it doesn't cover the game control).
   Cobalt theme, Firefox, Safari and 200% zoom unchecked.
 
+### CJS-090 — Player route completion: filter by FPS
+
+- **Status:** done (on `feat/player-routes-fps`)
+- **Owner/handoff:** Claude / player profile routes
+- **Dependencies:** CJS-011
+- **Primary boundary:** `src/features/players` (`playerProfileModel.ts`, `PlayerDetailPage.tsx`,
+  `playerProfile.css`, README)
+- **Outcome:**
+  - The Route completion view has a "Finished at" control: Any, 43, 76, 125, 250, 333, Mix.
+    It defaults to Any (finished at any FPS, as before). It lives in the URL as `rfps`, apart
+    from the profile's shared `fps` (default 125), so the view always opens on Any.
+  - With one FPS selected, a route counts as completed only if its `fps_list` includes that
+    FPS. Completed, Remaining, the status counts and the progress bar follow it, and the bar
+    reads "Published completion at 250 FPS". A historical route never finished at that FPS is
+    left out. A route finished only at other FPS reads "Not yet (only Mix, 250 FPS)".
+  - Finish counts come from the API across all FPS, so while an FPS is selected the stat and
+    the column read "Total finishes (all FPS)" and "Finishes (all FPS)".
+  - "Clear filters" resets search, status and FPS in one URL update. Previously it made two
+    separate navigations.
+  - The filter row wraps instead of using a fixed two-column grid. On phones "Any" takes its
+    own row above the usual 3 × 2 FPS grid.
+- **Decisions:** filtering is client-side; the routes-completion endpoint takes only `source`
+  and `playerid` (checked against the live OpenAPI on 2026-12-11), and each row carries
+  `fps_list`.
+- **Validation:** player unit and page tests pass (new: per-FPS inventory, FPS flow with URL and
+  clear). Checked in Chrome on JumpersHeaven player 22560 at 1440px and 390px.
+
 ## Agent handoff template
 
 ```md

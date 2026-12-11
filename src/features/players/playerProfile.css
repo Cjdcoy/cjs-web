@@ -846,12 +846,22 @@
   margin: 0;
 }
 
+/* Search takes the spare width; the status and FPS controls keep their own and
+   wrap under it when the row runs out. */
 .cjs-player-profile__route-filters {
-  display: grid;
-  grid-template-columns: minmax(12rem, 1fr) minmax(20rem, 2fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: var(--cjs-space-3);
   margin-block-start: var(--cjs-space-4);
+}
+
+.cjs-player-profile__route-filters > * {
+  flex: 0 1 auto;
+}
+
+.cjs-player-profile__route-filters > .cjs-player-profile__route-search {
+  flex: 1 1 12rem;
 }
 
 .cjs-player-profile__route-results-header {
@@ -1537,6 +1547,11 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  /* Route completion's "Any" leads on a row of its own, over the usual two rows of FPS. */
+  .cjs-player-profile__route-fps-filter .cjs-segmented-control__option:first-child {
+    grid-column: 1 / -1;
+  }
+
   .cjs-player-profile__resource-error .cjs-button {
     width: 100%;
     margin-inline-start: 0;
@@ -1554,8 +1569,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .cjs-player-profile__route-filters {
-    grid-template-columns: minmax(0, 1fr);
+  .cjs-player-profile__route-filters > * {
+    flex-basis: 100%;
   }
 
   .cjs-player-profile__route-results-header,
