@@ -3049,7 +3049,9 @@ verify` passed with 35 files / 211 tests, formatting, lint, coverage, strict
     only. The "no servers" empty state offers "Show all games" instead of "Show COD2
     servers".
 - **Decisions:** new `enumListQueryParam` codec in the shared routing module, next to
-  `enumQueryParam`. The shared CSS budget rose from 29.5 to 30 KiB (measured 29.6, was 29.3).
+  `enumQueryParam`. The shared CSS budget rose from 29.5 to 30 KiB (measured 29.6, was 29.3), and the
+  shared JavaScript budget from 187.5 to 188 KiB (measured in CI at 187.6, was 187.3; local
+  builds measure about 0.4 KiB less).
 - **Validation:** `npm run verify` passes under `LC_ALL=en_US.UTF-8`; under `en-HK` only the
   known `PlayerDetailPage` date test from CJS-087 fails. `npm run test:performance` passes.
   Checked in Chrome on live data: grid and list at 1440px, list at 390px, chips at 390px
