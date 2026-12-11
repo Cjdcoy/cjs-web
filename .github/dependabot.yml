@@ -14,6 +14,13 @@ updates:
       - javascript
     commit-message:
       prefix: deps
+    # React 19.3 adds about 8.4 KiB to the initial JavaScript, over the budget in
+    # scripts/check-performance.mjs. Remove this to take React 19.3 with raised budgets.
+    ignore:
+      - dependency-name: react
+        versions: ["19.3.x"]
+      - dependency-name: react-dom
+        versions: ["19.3.x"]
     # Groups take minor and patch updates only. A major update matches no group, so it
     # arrives as its own pull request and one breaking upgrade can't block the rest.
     groups:
