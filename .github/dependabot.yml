@@ -14,13 +14,21 @@ updates:
       - javascript
     commit-message:
       prefix: deps
+    # Groups take minor and patch updates only. A major update matches no group, so it
+    # arrives as its own pull request and one breaking upgrade can't block the rest.
     groups:
       production-dependencies:
         dependency-type: production
+        update-types:
+          - minor
+          - patch
       test-and-build-tooling:
         dependency-type: development
         patterns:
           - "*"
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: github-actions
     directory: /
     schedule:
