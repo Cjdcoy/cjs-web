@@ -70,8 +70,7 @@ export function ServersPage({ loadServers, pollIntervalMs, staleAfterMs }: Serve
   // With more than one game listed, every card names its own.
   const showsBothGames = filters.game.length > 1;
   const gameLabel = filters.game.map((game) => game.toUpperCase()).join(" or ");
-  // Every server of the selected games from both trackers: COD2 first, then busiest first,
-  // Jump4Life ahead of JumpersHeaven on ties.
+  // Every server of the selected games from both trackers: COD2 first, then busiest first.
   const gameServers = useMemo(() => {
     const sourced = (
       source: SourceId,

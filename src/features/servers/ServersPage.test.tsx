@@ -417,7 +417,7 @@ describe("ServersPage", () => {
     ).not.toBeInTheDocument();
 
     await user.click(cod4);
-    // COD2 stays first although the COD4 server is busier; Jump4Life wins the COD2 tie.
+    // COD2 stays first although the COD4 server is busier.
     expect(headingNames(screen.getByLabelText("3 matching live servers"))).toEqual([
       "cod2.jump4life.invalid",
       "cod2.jumpersheaven.invalid",
