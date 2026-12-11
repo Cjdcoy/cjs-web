@@ -25,6 +25,11 @@ for JH. Best runs use the jump-skill response's per-map score, difficulty, and r
 map details by checkpoint ID (`lookup=cpid`), since `/player/tops` rows carry `cpid`, not a map ID.
 Route completion links by normal map ID.
 
+Route completion has its own FPS filter, `rfps` (default `all`), kept apart from the shared `fps`.
+It is applied in the browser: each completion row's `fps_list` names every FPS the route was
+finished at, and the endpoint takes no FPS parameter. `total_finishes` is counted across all FPS,
+so finish counts are labelled "all FPS" while an FPS is selected.
+
 Weekly events have their own `view=events` tab, shown and fetched only for J4L; a JH
 `view=events` URL shows the overview. The tab lists every returned week. A `404` (route not
 deployed yet) or `503` (tables not migrated yet) from the events endpoint shows a "not available

@@ -78,12 +78,15 @@ import {
   playerBoardLabel,
   playerProfileQuerySchema,
   playerSourceLabel,
+  ROUTE_FPS_VALUES,
+  routeInventoryAtFps,
   sortBestRuns,
   summarizePlayerRouteInventory,
   type PlayerRouteInventoryItem,
   type PlayerProfileView,
   type BestRunSort,
   type RouteCompletionStatus,
+  type RouteFps,
 } from "./playerProfileModel";
 import { usePlayerProfile, type PlayerProfileApi, type ProfileResource } from "./usePlayerProfile";
 import { useFavoritePlayers } from "./useFavoritePlayers";
@@ -402,7 +405,10 @@ function PlayerProfile({
             )}
             {queryState.view === "routes" && (
               <RouteCompletionSection
+                fps={queryState.rfps}
                 maps={resources.maps}
+                onClearFilters={() => setQueryState({ q: "", rfps: "all", status: "all" })}
+                onFpsChange={(rfps) => setQueryState({ rfps })}
                 onQueryChange={(query) => setQueryState({ q: query })}
                 resource={resources.routes}
                 source={source}
@@ -1086,7 +1092,10 @@ function BestRunsSection({
 }
 
 function RouteCompletionSection({
+  fps,
   maps,
+  onClearFilters,
+  onFpsChange,
   onQueryChange,
   onRetry,
   onStatusChange,
@@ -1095,7 +1104,10 @@ function RouteCompletionSection({
   source,
   status,
 }: {
+  fps: RouteFps;
   maps: ProfileResource<GameMap[]>;
+  onClearFilters: () => void;
+  onFpsChange: (fps: RouteFps) => void;
   onQueryChange: (query: string) => void;
   onRetry: () => void;
   onStatusChange: (status: RouteCompletionStatus) => void;
@@ -1105,13 +1117,24 @@ function RouteCompletionSection({
   status: RouteCompletionStatus;
 }) {
   const [visibleLimit, setVisibleLimit] = useState(100);
-  const inventory = useMemo(
+  const allFpsInventory = useMemo(
     () => createPlayerRouteInventory(maps.data ?? [], resource.data ?? []),
     [maps.data, resource.data],
   );
+  const inventory = useMemo(
+    () => routeInventoryAtFps(allFpsInventory, fps),
+    [allFpsInventory, fps],
+  );
   const summary = useMemo(() => summarizePlayerRouteInventory(inventory), [inventory]);
+  // The API counts finishes per route across every FPS, so this total ignores the FPS filter.
+  const totalFinishes = useMemo(
+    () => summarizePlayerRouteInventory(allFpsInventory).totalFinishes,
+    [allFpsInventory],
+  );
+  const fpsFiltered = fps !== "all";
   const catalogAvailable = maps.data !== null;
   const effectiveStatus = !catalogAvailable && status === "remaining" ? "all" : status;
+  const filtersActive = query !== "" || effectiveStatus !== "all" || fpsFiltered;
   const filteredRoutes = useMemo(
     () => filterPlayerRouteInventory(inventory, { query, status: effectiveStatus }),
     [effectiveStatus, inventory, query],
@@ -1119,6 +1142,9 @@ function RouteCompletionSection({
   const visibleRoutes = filteredRoutes.slice(0, visibleLimit);
   const completionPercent = summary.completionRate * 100;
   const completedWithHistory = summary.completed + summary.archivedCompleted;
+  const completionLabel = fpsFiltered
+    ? `Published completion at ${fpsLabel(fps)}`
+    : "Published completion";
 
   useEffect(() => {
     setVisibleLimit(100);
@@ -1143,13 +1169,18 @@ function RouteCompletionSection({
         cell: (route) =>
           route.completed ? (
             formatFpsList(route.fpsList)
+          ) : route.fpsList.length > 0 ? (
+            // Remaining at the filtered FPS, but finished at another.
+            <span className="cjs-player-profile__route-pending">
+              Not yet (only {formatFpsList(route.fpsList)})
+            </span>
           ) : (
             <span className="cjs-player-profile__route-pending">Not yet</span>
           ),
       },
       {
         id: "finishes",
-        header: "Finishes",
+        header: fpsFiltered ? "Finishes (all FPS)" : "Finishes",
         align: "end",
         cell: (route) => formatProfileNumber(route.totalFinishes),
       },
@@ -1159,7 +1190,7 @@ function RouteCompletionSection({
         cell: (route) => (route.routeType ? sentenceCase(route.routeType) : "Not provided"),
       },
     ],
-    [catalogAvailable, source],
+    [catalogAvailable, fpsFiltered, source],
   );
 
   return (
@@ -1234,18 +1265,18 @@ function RouteCompletionSection({
                 value={catalogAvailable ? formatProfileNumber(summary.total) : "Unavailable"}
               />
               <ProfileStat
-                label="Total finishes"
-                value={formatProfileNumber(summary.totalFinishes)}
+                label={fpsFiltered ? "Total finishes (all FPS)" : "Total finishes"}
+                value={formatProfileNumber(totalFinishes)}
               />
             </dl>
             {catalogAvailable && summary.total > 0 && (
               <div className="cjs-player-profile__progress cjs-player-profile__route-progress">
                 <div>
-                  <span>Published completion</span>
+                  <span>{completionLabel}</span>
                   <strong>{formatProfilePercent(summary.completionRate)}</strong>
                 </div>
                 <progress
-                  aria-label={`${formatProfilePercent(summary.completionRate)} of published routes completed`}
+                  aria-label={`${formatProfilePercent(summary.completionRate)} of published routes completed${fpsFiltered ? ` at ${fpsLabel(fps)}` : ""}`}
                   max="100"
                   value={completionPercent}
                 >
@@ -1305,6 +1336,20 @@ function RouteCompletionSection({
                 value={effectiveStatus}
               />
             </fieldset>
+            <fieldset className="cjs-player-profile__fps-filter cjs-player-profile__route-fps-filter">
+              <legend>Finished at</legend>
+              <SegmentedControl<RouteFps>
+                ariaLabel="Route completion FPS"
+                className="cjs-player-profile__fps-options"
+                onChange={onFpsChange}
+                options={ROUTE_FPS_VALUES.map((value) => ({
+                  accessibleLabel: value === "all" ? "Any FPS" : fpsLabel(value),
+                  label: value === "all" ? "Any" : value === "0" ? "Mix" : value,
+                  value,
+                }))}
+                value={fps}
+              />
+            </fieldset>
           </div>
 
           <div className="cjs-player-profile__route-results-header">
@@ -1312,15 +1357,8 @@ function RouteCompletionSection({
               Showing <strong>{formatProfileNumber(visibleRoutes.length)}</strong> of{" "}
               <strong>{formatProfileNumber(filteredRoutes.length)}</strong> matching routes
             </p>
-            {(query || effectiveStatus !== "all") && (
-              <Button
-                onClick={() => {
-                  onQueryChange("");
-                  onStatusChange("all");
-                }}
-                size="small"
-                variant="ghost"
-              >
+            {filtersActive && (
+              <Button onClick={onClearFilters} size="small" variant="ghost">
                 Clear filters
               </Button>
             )}
@@ -1336,28 +1374,18 @@ function RouteCompletionSection({
           ) : (
             <EmptyState
               action={
-                query || effectiveStatus !== "all" ? (
-                  <Button
-                    onClick={() => {
-                      onQueryChange("");
-                      onStatusChange("all");
-                    }}
-                    variant="secondary"
-                  >
+                filtersActive ? (
+                  <Button onClick={onClearFilters} variant="secondary">
                     Clear route filters
                   </Button>
                 ) : undefined
               }
               description={
-                query || effectiveStatus !== "all"
-                  ? "Try another map name or completion status."
+                filtersActive
+                  ? "Try another map name, completion status or FPS."
                   : "This source returned no maps for the route inventory."
               }
-              title={
-                query || effectiveStatus !== "all"
-                  ? "No routes match these filters"
-                  : "No routes available"
-              }
+              title={filtersActive ? "No routes match these filters" : "No routes available"}
             />
           )}
           {visibleRoutes.length < filteredRoutes.length && (

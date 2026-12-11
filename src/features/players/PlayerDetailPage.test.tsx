@@ -745,6 +745,42 @@ describe("PlayerDetailPage", () => {
     expect(accessibilityResults.violations).toEqual([]);
   });
 
+  it("filters route completion by the FPS a route was finished at", async () => {
+    window.history.replaceState(null, "", "/players/42?fps=125&source=j4l&view=routes");
+    const user = userEvent.setup();
+    renderProfile(createProfileApi());
+
+    // The page's shared fps=125 does not carry over: routes open on any FPS.
+    const anyFps = await screen.findByRole("radio", { name: "Any FPS" });
+    expect(anyFps).toBeChecked();
+    expect(screen.getByLabelText("Route completion summary")).toHaveTextContent(
+      "Completed1Remaining1Published routes2Total finishes2",
+    );
+
+    await user.click(screen.getByRole("radio", { name: "333 FPS" }));
+    expect(window.location.search).toContain("rfps=333");
+    expect(screen.getByLabelText("Route completion summary")).toHaveTextContent(
+      "Completed0Remaining2Published routes2Total finishes (all FPS)2",
+    );
+    expect(screen.getByRole("cell", { name: "Not yet (only 125, 250 FPS)" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("progressbar", { name: "0% of published routes completed at 333 FPS" }),
+    ).toHaveValue(0);
+
+    await user.click(screen.getByRole("radio", { name: "250 FPS" }));
+    expect(screen.getByLabelText("Route completion summary")).toHaveTextContent(
+      "Completed1Remaining1",
+    );
+
+    // One click clears the search, the status and the FPS together.
+    await user.click(screen.getByRole("radio", { name: "1 completed routes" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search routes" }), "route");
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(window.location.search).toBe("?source=j4l&view=routes");
+    expect(screen.getByRole("searchbox", { name: "Search routes" })).toHaveValue("");
+    expect(screen.getByRole("radio", { name: "Any FPS" })).toBeChecked();
+  });
+
   it("keeps completed routes usable when the map catalog fails", async () => {
     window.history.replaceState(null, "", "/players/42?source=j4l&view=routes");
     const apiClient = createProfileApi({
