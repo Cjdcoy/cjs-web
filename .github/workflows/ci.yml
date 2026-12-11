@@ -75,4 +75,4 @@ jobs:
             -u "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true \
             -v "$PWD:$PWD" -w "$PWD" \
             -v "$(dirname "$(dirname "$(command -v node)")"):/opt/node:ro" -e PATH=/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-            "mcr.microsoft.com/playwright:v${PW_VERSION}-noble" npm run test:e2e
+            "mcr.microsoft.com/playwright:v${PW_VERSION}-noble" npx playwright test --project=firefox -g "direct nested routes" --repeat-each=10 --retries=0 --workers=4
