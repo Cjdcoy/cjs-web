@@ -20,7 +20,9 @@ const budgets = {
   // age (CJS-088, about 0.4); measured at 187.0 KiB (171.6 before them, after the
   // software-renderer check, CJS-083). 188 KiB since the servers page's game chips, list query
   // codec and card game tags (CJS-089, about 0.3); measured in CI at 187.6 KiB (187.3 before it).
-  totalJavaScriptGzip: 188 * 1024,
+  // 189 KiB since the route completion FPS filter (CJS-090, about 0.3) and vite 8.4.2 (about 0.1);
+  // measured in CI at 188.0 KiB.
+  totalJavaScriptGzip: 189 * 1024,
   // 29.5 KiB since the map record history view's stylesheet (CJS-085, about 3.7 KiB with its
   // by-record chart view and two-line phone ledger), the Recent page's table and card forms
   // (CJS-086, about 1.8) and the servers page's tiles, list table and live status (CJS-087, about
