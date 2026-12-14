@@ -3761,18 +3761,18 @@
   {
     "key": "jm_hogwarts",
     "source": "jm_hogwarts.png",
-    "source_bytes": 2784028,
+    "source_bytes": 3479388,
     "outputs": {
       "thumbs": {
         "path": "/maps/thumbs/jm_hogwarts.avif",
-        "bytes": 12821,
+        "bytes": 15290,
         "width": 480,
         "quality": 72,
         "preserved": false
       },
       "cards": {
         "path": "/maps/cards/jm_hogwarts.avif",
-        "bytes": 52129,
+        "bytes": 64761,
         "width": 960,
         "quality": 78,
         "preserved": false
