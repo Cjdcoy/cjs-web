@@ -3759,6 +3759,27 @@
     }
   },
   {
+    "key": "jm_hogwarts",
+    "source": "jm_hogwarts.png",
+    "source_bytes": 2784028,
+    "outputs": {
+      "thumbs": {
+        "path": "/maps/thumbs/jm_hogwarts.avif",
+        "bytes": 12821,
+        "width": 480,
+        "quality": 72,
+        "preserved": false
+      },
+      "cards": {
+        "path": "/maps/cards/jm_hogwarts.avif",
+        "bytes": 52129,
+        "width": 960,
+        "quality": 78,
+        "preserved": false
+      }
+    }
+  },
+  {
     "key": "jm_home_time",
     "source": "jm_home_time.png",
     "source_bytes": 2384992,
@@ -10304,6 +10325,27 @@
       "cards": {
         "path": "/maps/cards/mp_rouen.avif",
         "bytes": 120593,
+        "width": 960,
+        "quality": 78,
+        "preserved": false
+      }
+    }
+  },
+  {
+    "key": "mp_schedule",
+    "source": "mp_schedule.png",
+    "source_bytes": 3608384,
+    "outputs": {
+      "thumbs": {
+        "path": "/maps/thumbs/mp_schedule.avif",
+        "bytes": 21917,
+        "width": 480,
+        "quality": 72,
+        "preserved": false
+      },
+      "cards": {
+        "path": "/maps/cards/mp_schedule.avif",
+        "bytes": 98370,
         "width": 960,
         "quality": 78,
         "preserved": false
