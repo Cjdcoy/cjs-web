@@ -13,6 +13,7 @@ export function getMapModelUrl(mapName: string): string | null {
 const MAP_MODEL_REVISIONS = new Map([
   ["mp_12", 1],
   ["bhop_delicesine", 1],
+  ["mp_schedule", 1],
 ]);
 
 export function hasMapModels(): boolean {
