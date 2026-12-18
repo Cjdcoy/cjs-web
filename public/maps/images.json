@@ -11004,6 +11004,27 @@
     }
   },
   {
+    "key": "mp_thebes",
+    "source": "mp_thebes.png",
+    "source_bytes": 2451112,
+    "outputs": {
+      "thumbs": {
+        "path": "/maps/thumbs/mp_thebes.avif",
+        "bytes": 14207,
+        "width": 480,
+        "quality": 72,
+        "preserved": false
+      },
+      "cards": {
+        "path": "/maps/cards/mp_thebes.avif",
+        "bytes": 54206,
+        "width": 960,
+        "quality": 78,
+        "preserved": false
+      }
+    }
+  },
+  {
     "key": "mp_tobruk",
     "source": "mp_tobruk.png",
     "source_bytes": 4655671,
