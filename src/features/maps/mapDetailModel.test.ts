@@ -124,6 +124,23 @@ describe("map detail model", () => {
     expect(selectMapProfileFps({ ...map, difficulty: null }, "333")).toBe("125");
   });
 
+  it("treats a current record as tops before the daily resync rates the map", () => {
+    const record = { time_created: "2026-12-18T15:05:20Z", player_id: 41 };
+    const fresh: GameMap = { mapid: 2, mapname: "fresh", cp_id: 202, records: { "250": record } };
+    const firstAt43: GameMap = {
+      mapid: 3,
+      mapname: "rated",
+      cp_id: 303,
+      difficulty: { "43": { difficulty: -2, nb_tops: 0 } },
+      records: { "43": record },
+    };
+
+    expect(hasMapTopRuns(fresh, "250")).toBe(true);
+    expect(hasMapTopRuns(fresh, "125")).toBe(false);
+    expect(hasMapTopRuns(firstAt43, "43")).toBe(true);
+    expect(selectMapProfileFps(fresh, "125")).toBe("250");
+  });
+
   it("uses route names when supplied and safe numbered labels otherwise", () => {
     expect(getMapRouteLabel({ ...checkpoints[0], ender: "hard" }, 1)).toBe("hard");
     expect(getMapRouteLabel(checkpoints[0], 0)).toBe("Route 1");
