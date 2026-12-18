@@ -5019,6 +5019,27 @@
     }
   },
   {
+    "key": "jm_pamflet",
+    "source": "jm_pamflet.png",
+    "source_bytes": 1480908,
+    "outputs": {
+      "thumbs": {
+        "path": "/maps/thumbs/jm_pamflet.avif",
+        "bytes": 10986,
+        "width": 480,
+        "quality": 72,
+        "preserved": false
+      },
+      "cards": {
+        "path": "/maps/cards/jm_pamflet.avif",
+        "bytes": 42589,
+        "width": 960,
+        "quality": 78,
+        "preserved": false
+      }
+    }
+  },
+  {
     "key": "jm_pele_easy",
     "source": "jm_pele_easy.png",
     "source_bytes": 2631858,
