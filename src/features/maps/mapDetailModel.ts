@@ -134,6 +134,10 @@ export function selectCheckpoint(record: MapRecord, requestedCheckpointId: numbe
 }
 
 export function hasMapTopRuns(map: GameMap, fps: MapProfileFps): boolean {
+  // A current record means runs exist. Records arrive with the backend's 45s delta sync, while
+  // difficulty (and nb_tops) is only recomputed by its daily full resync, so a new map or a first
+  // run at an FPS would otherwise stay disabled for up to a day.
+  if (map.records?.[fps]) return true;
   const rating = map.difficulty?.[fps];
   if (!rating) return false;
   // difficulty -1: the API skipped counting tops (nade-jump or defrag/surf top run), so nb_tops is
